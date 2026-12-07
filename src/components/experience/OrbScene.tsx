@@ -1,0 +1,302 @@
+import { Component, type ErrorInfo, type ReactNode, useEffect, useRef, useState } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Environment, Lightformer } from '@react-three/drei';
+import * as THREE from 'three';
+import { LiquidOrb, type PointerVector } from './LiquidOrb';
+import { ParticleField } from './ParticleField';
+import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
+
+interface ErrorBoundaryProps {
+  fallback: ReactNode;
+  children: ReactNode;
+}
+
+interface ErrorBoundaryState {
+  hasError: boolean;
+}
+
+class CanvasErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  override state: ErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): ErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  override componentDidCatch(_error: Error, _info: ErrorInfo): void {
+    // Handled gracefully by rendering the fallback UI
+  }
+
+  override render(): ReactNode {
+    if (this.state.hasError) {
+      return this.props.fallback;
+    }
+    return this.props.children;
+  }
+}
+
+function detectWebGLSupport(): boolean {
+  if (typeof document === 'undefined') {
+    return false;
+  }
+  try {
+    const canvas = document.createElement('canvas');
+    return Boolean(
+      canvas.getContext('webgl2') ||
+        canvas.getContext('webgl') ||
+        canvas.getContext('experimental-webgl')
+    );
+  } catch {
+    return false;
+  }
+}
+
+function useCompactViewport(breakpoint = 768): boolean {
+  const [compact, setCompact] = useState<boolean>(() => {
+    if (typeof window === 'undefined') {
+      return false;
+    }
+    return window.innerWidth < breakpoint;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return undefined;
+    }
+    const handleResize = (): void => {
+      setCompact(window.innerWidth < breakpoint);
+    };
+    window.addEventListener('resize', handleResize, { passive: true });
+    return () => {
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [breakpoint]);
+
+  return compact;
+}
+
+interface SceneRigProps {
+  pointerRef: React.RefObject<PointerVector>;
+  reducedMotion: boolean;
+  compact: boolean;
+}
+
+function SceneRig({ pointerRef, reducedMotion, compact }: SceneRigProps) {
+  const keyLightRef = useRef<THREE.DirectionalLight>(null);
+  const rimLightRef = useRef<THREE.PointLight>(null);
+  const { camera, size } = useThree();
+
+  useEffect(() => {
+    const perspective = camera as THREE.PerspectiveCamera;
+    if (!('isPerspectiveCamera' in perspective)) {
+      return;
+    }
+    const aspect = size.width / Math.max(size.height, 1);
+    perspective.position.z = aspect < 0.85 ? 6.6 : compact ? 5.9 : 5.2;
+    perspective.updateProjectionMatrix();
+  }, [camera, compact, size.height, size.width]);
+
+  useFrame((state, delta) => {
+    const clampedDelta = Math.min(delta, 0.05);
+    const pointer = pointerRef.current;
+
+    if (keyLightRef.current) {
+      keyLightRef.current.position.x = THREE.MathUtils.damp(
+        keyLightRef.current.position.x,
+        3.2 + pointer.x * 1.4,
+        3,
+        clampedDelta
+      );
+      keyLightRef.current.position.y = THREE.MathUtils.damp(
+        keyLightRef.current.position.y,
+        3.4 + pointer.y * 1.1,
+        3,
+        clampedDelta
+      );
+    }
+
+    if (rimLightRef.current) {
+      const elapsed = reducedMotion ? 0 : state.clock.elapsedTime;
+      rimLightRef.current.position.x = THREE.MathUtils.damp(
+        rimLightRef.current.position.x,
+        -3.5 - pointer.x * 1.1 + Math.sin(elapsed * 0.4) * 0.4,
+        2.8,
+        clampedDelta
+      );
+      rimLightRef.current.position.y = THREE.MathUtils.damp(
+        rimLightRef.current.position.y,
+        -2.0 - pointer.y * 0.9,
+        2.8,
+        clampedDelta
+      );
+    }
+  });
+
+  return (
+    <>
+      <ambientLight intensity={0.28} color="#cbd5e1" />
+      <directionalLight
+        ref={keyLightRef}
+        position={[3.2, 3.4, 4.5]}
+        intensity={1.7}
+        color="#f8fafc"
+      />
+      <pointLight
+        ref={rimLightRef}
+        position={[-3.5, -2.0, 2.5]}
+        intensity={4.2}
+        distance={14}
+        decay={2}
+        color="#22d3ee"
+      />
+      <pointLight
+        position={[3.0, -2.6, -2.2]}
+        intensity={3.6}
+        distance={12}
+        decay={2}
+        color="#8b5cf6"
+      />
+
+      {/* Single-frame procedural studio lightformers for authentic glass reflections */}
+      <Environment resolution={256} frames={1}>
+        <Lightformer
+          form="rect"
+          intensity={3.4}
+          color="#f8fafc"
+          position={[0, 5, 2]}
+          rotation={[Math.PI / 2, 0, 0]}
+          scale={[10, 2.4, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={3.0}
+          color="#8b5cf6"
+          position={[-5, 1.5, -2]}
+          rotation={[0, Math.PI / 2, 0]}
+          scale={[6, 4, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={2.8}
+          color="#22d3ee"
+          position={[5, -1.5, -1]}
+          rotation={[0, -Math.PI / 2, 0]}
+          scale={[6, 3.6, 1]}
+        />
+        <Lightformer
+          form="ring"
+          intensity={1.6}
+          color="#e2e8f0"
+          position={[0, -4.5, 2]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          scale={5}
+        />
+      </Environment>
+
+      <ParticleField
+        pointerRef={pointerRef}
+        reducedMotion={reducedMotion}
+        compact={compact}
+      />
+      <LiquidOrb
+        pointerRef={pointerRef}
+        reducedMotion={reducedMotion}
+        compact={compact}
+      />
+    </>
+  );
+}
+
+function StaticOrbFallback() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-[1] flex items-center justify-center overflow-hidden"
+    >
+      <div
+        className="h-64 w-64 rounded-full border border-white/15 shadow-[0_0_90px_rgba(139,92,246,0.28)] sm:h-80 sm:w-80"
+        style={{
+          background:
+            'radial-gradient(circle at 34% 30%, rgba(248, 250, 252, 0.32), rgba(34, 211, 238, 0.22) 34%, rgba(139, 92, 246, 0.26) 66%, rgba(6, 10, 20, 0.85) 100%)',
+        }}
+      />
+    </div>
+  );
+}
+
+export function OrbScene() {
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const compact = useCompactViewport();
+  const [webglReady, setWebglReady] = useState<boolean>(() => detectWebGLSupport());
+  const pointerRef = useRef<PointerVector>({ x: 0, y: 0 });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return undefined;
+    }
+
+    const updatePointer = (clientX: number, clientY: number): void => {
+      const width = Math.max(window.innerWidth, 1);
+      const height = Math.max(window.innerHeight, 1);
+      pointerRef.current.x = (clientX / width) * 2 - 1;
+      pointerRef.current.y = -((clientY / height) * 2 - 1);
+    };
+
+    const handlePointerMove = (event: PointerEvent): void => {
+      updatePointer(event.clientX, event.clientY);
+    };
+
+    const handlePointerReset = (): void => {
+      pointerRef.current.x = 0;
+      pointerRef.current.y = 0;
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('pointerleave', handlePointerReset, { passive: true });
+    window.addEventListener('blur', handlePointerReset, { passive: true });
+
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerleave', handlePointerReset);
+      window.removeEventListener('blur', handlePointerReset);
+    };
+  }, []);
+
+  if (!webglReady) {
+    return <StaticOrbFallback />;
+  }
+
+  return (
+    <CanvasErrorBoundary fallback={<StaticOrbFallback />}>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-[1] overflow-hidden"
+      >
+        <Canvas
+          dpr={compact ? [1, 1.5] : [1, 2]}
+          camera={{ position: [0, 0, 5.2], fov: 42, near: 0.1, far: 40 }}
+          gl={{
+            antialias: true,
+            alpha: true,
+            powerPreference: 'high-performance',
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: 1.08,
+          }}
+          onCreated={({ gl }) => {
+            const canvas = gl.domElement;
+            const onLost = (event: Event): void => {
+              event.preventDefault();
+              setWebglReady(false);
+            };
+            canvas.addEventListener('webglcontextlost', onLost, false);
+          }}
+        >
+          <SceneRig
+            pointerRef={pointerRef}
+            reducedMotion={prefersReducedMotion}
+            compact={compact}
+          />
+        </Canvas>
+      </div>
+    </CanvasErrorBoundary>
+  );
+}
