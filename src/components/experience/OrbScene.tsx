@@ -223,10 +223,36 @@ function StaticOrbFallback() {
   );
 }
 
+function usePageHidden(): boolean {
+  const [hidden, setHidden] = useState<boolean>(() => {
+    if (typeof document === 'undefined') {
+      return false;
+    }
+    return document.visibilityState === 'hidden';
+  });
+
+  useEffect(() => {
+    if (typeof document === 'undefined') {
+      return undefined;
+    }
+    const handleVisibility = (): void => {
+      setHidden(document.visibilityState === 'hidden');
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, []);
+
+  return hidden;
+}
+
 export function OrbScene() {
   const prefersReducedMotion = usePrefersReducedMotion();
   const compact = useCompactViewport();
+  const isPageHidden = usePageHidden();
   const [webglReady, setWebglReady] = useState<boolean>(() => detectWebGLSupport());
+  const [canvasEl, setCanvasEl] = useState<HTMLCanvasElement | null>(null);
   const pointerRef = useRef<PointerVector>({ x: 0, y: 0 });
 
   useEffect(() => {
@@ -237,11 +263,11 @@ export function OrbScene() {
     const updatePointer = (clientX: number, clientY: number): void => {
       const width = Math.max(window.innerWidth, 1);
       const height = Math.max(window.innerHeight, 1);
-      pointerRef.current.x = (clientX / width) * 2 - 1;
-      pointerRef.current.y = -((clientY / height) * 2 - 1);
+      pointerRef.current.x = THREE.MathUtils.clamp((clientX / width) * 2 - 1, -1, 1);
+      pointerRef.current.y = THREE.MathUtils.clamp(-((clientY / height) * 2 - 1), -1, 1);
     };
 
-    const handlePointerMove = (event: PointerEvent): void => {
+    const handlePointer = (event: PointerEvent): void => {
       updatePointer(event.clientX, event.clientY);
     };
 
@@ -250,16 +276,43 @@ export function OrbScene() {
       pointerRef.current.y = 0;
     };
 
-    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('pointermove', handlePointer, { passive: true });
+    window.addEventListener('pointerdown', handlePointer, { passive: true });
     window.addEventListener('pointerleave', handlePointerReset, { passive: true });
+    window.addEventListener('pointercancel', handlePointerReset, { passive: true });
     window.addEventListener('blur', handlePointerReset, { passive: true });
 
     return () => {
-      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointermove', handlePointer);
+      window.removeEventListener('pointerdown', handlePointer);
       window.removeEventListener('pointerleave', handlePointerReset);
+      window.removeEventListener('pointercancel', handlePointerReset);
       window.removeEventListener('blur', handlePointerReset);
     };
   }, []);
+
+  useEffect(() => {
+    if (!canvasEl) {
+      return undefined;
+    }
+
+    const handleContextLost = (event: Event): void => {
+      event.preventDefault();
+      setWebglReady(false);
+    };
+
+    const handleContextRestored = (): void => {
+      setWebglReady(true);
+    };
+
+    canvasEl.addEventListener('webglcontextlost', handleContextLost, false);
+    canvasEl.addEventListener('webglcontextrestored', handleContextRestored, false);
+
+    return () => {
+      canvasEl.removeEventListener('webglcontextlost', handleContextLost, false);
+      canvasEl.removeEventListener('webglcontextrestored', handleContextRestored, false);
+    };
+  }, [canvasEl]);
 
   if (!webglReady) {
     return <StaticOrbFallback />;
@@ -272,22 +325,18 @@ export function OrbScene() {
         className="pointer-events-none fixed inset-0 z-[1] overflow-hidden"
       >
         <Canvas
+          frameloop={isPageHidden ? 'never' : 'always'}
           dpr={compact ? [1, 1.5] : [1, 2]}
           camera={{ position: [0, 0, 5.2], fov: 42, near: 0.1, far: 40 }}
           gl={{
-            antialias: true,
+            antialias: !compact,
             alpha: true,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
             toneMappingExposure: 1.08,
           }}
           onCreated={({ gl }) => {
-            const canvas = gl.domElement;
-            const onLost = (event: Event): void => {
-              event.preventDefault();
-              setWebglReady(false);
-            };
-            canvas.addEventListener('webglcontextlost', onLost, false);
+            setCanvasEl(gl.domElement);
           }}
         >
           <SceneRig
@@ -300,3 +349,5 @@ export function OrbScene() {
     </CanvasErrorBoundary>
   );
 }
+
+export default OrbScene;

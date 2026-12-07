@@ -1,9 +1,11 @@
+import { Suspense, lazy } from 'react';
 import { motion } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
 import { fadeRevealVariants } from './animations/motion';
 import { AtmosphericBackdrop } from './components/background/AtmosphericBackdrop';
-import { OrbScene } from './components/experience/OrbScene';
 import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion';
+
+const OrbScene = lazy(() => import('./components/experience/OrbScene'));
 
 export function App() {
   const prefersReducedMotion = usePrefersReducedMotion();
@@ -11,7 +13,9 @@ export function App() {
   return (
     <main className="relative flex min-h-dvh w-full flex-col items-center justify-between overflow-hidden bg-midnight-950 px-6 py-10 text-aether-ice sm:py-14">
       <AtmosphericBackdrop />
-      <OrbScene />
+      <Suspense fallback={null}>
+        <OrbScene />
+      </Suspense>
 
       <motion.header
         aria-label="AETHER identity preview"
