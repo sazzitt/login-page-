@@ -103,16 +103,21 @@ function SceneRig({
       return;
     }
     const aspect = size.width / Math.max(size.height, 1);
-    perspective.position.z = aspect < 0.85 ? 6.6 : compact ? 5.9 : 5.2;
+    perspective.position.z =
+      aspect < 0.7 ? 7.1 : aspect < 0.95 ? 6.4 : compact ? 5.9 : 5.2;
     perspective.updateProjectionMatrix();
 
-    // Asymmetric desktop anchor shifts orb cleanly into the left spatial stage
+    // Asymmetric desktop anchor shifts orb cleanly into the left spatial stage;
+    // compact/portrait viewports lift the orb into the upper visual window above the form
     if (size.width >= 1024 && aspect >= 1.1) {
       anchorRef.current.x = -1.18;
       anchorRef.current.y = -0.04;
+    } else if (size.width < 640) {
+      anchorRef.current.x = 0;
+      anchorRef.current.y = 1.05;
     } else {
       anchorRef.current.x = 0;
-      anchorRef.current.y = 0;
+      anchorRef.current.y = 0.82;
     }
   }, [camera, compact, size.height, size.width]);
 
@@ -267,10 +272,10 @@ function StaticOrbFallback() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-[1] flex items-center justify-center overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-[1] flex items-start justify-center overflow-hidden pt-24 sm:pt-28 lg:items-center lg:pt-0 lg:pr-[34vw]"
     >
       <div
-        className="h-64 w-64 rounded-full border border-white/15 shadow-[0_0_90px_rgba(139,92,246,0.28)] sm:h-80 sm:w-80"
+        className="h-44 w-44 rounded-full border border-white/15 shadow-[0_0_90px_rgba(139,92,246,0.28)] sm:h-60 sm:w-60 lg:h-80 lg:w-80"
         style={{
           background:
             'radial-gradient(circle at 34% 30%, rgba(248, 250, 252, 0.32), rgba(34, 211, 238, 0.22) 34%, rgba(139, 92, 246, 0.26) 66%, rgba(6, 10, 20, 0.85) 100%)',

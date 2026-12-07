@@ -59,7 +59,7 @@ export function LoginPanel({ children, accentActive = false }: LoginPanelProps) 
       />
 
       {/* Primary layered liquid-glass shell */}
-      <div className="relative overflow-hidden rounded-[27px] bg-gradient-to-b from-[#0b1224]/80 via-[#070b17]/75 to-[#050812]/85 p-6 shadow-[0_28px_90px_-18px_rgba(2,4,10,0.95),inset_0_1px_0_0_rgba(255,255,255,0.16)] backdrop-blur-2xl sm:p-8">
+      <div className="relative overflow-hidden rounded-[27px] bg-gradient-to-b from-[#0b1224]/82 via-[#070b17]/78 to-[#050812]/88 p-5 shadow-[0_28px_90px_-18px_rgba(2,4,10,0.95),inset_0_1px_0_0_rgba(255,255,255,0.16)] backdrop-blur-xl sm:p-8 sm:backdrop-blur-2xl">
         {/* Inner top-edge specular gradient */}
         <div
           aria-hidden="true"

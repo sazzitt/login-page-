@@ -106,6 +106,8 @@ export function InputField({
             id={inputId}
             name={name}
             type={resolvedType}
+            inputMode={type === 'email' ? 'email' : undefined}
+            enterKeyHint={type === 'email' ? 'next' : 'go'}
             value={value}
             disabled={disabled}
             autoComplete={autoComplete}
