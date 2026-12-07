@@ -3,8 +3,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, RotateCcw } from 'lucide-react';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { InputField } from './InputField';
+import { SubmitButton } from './SubmitButton';
 
-export type LoginSubmissionPhase = 'idle' | 'submitting' | 'success';
+export type LoginSubmissionPhase = 'idle' | 'submitting' | 'button-success' | 'success';
 
 interface FormErrors {
   email?: string;
@@ -89,8 +90,12 @@ export function LoginForm() {
       // Clear password from memory immediately; never persist credentials
       setPassword('');
       setVerifiedDemoEmail(normalizedEmail);
-      setPhase('success');
-    }, 900);
+      setPhase('button-success');
+
+      timerRef.current = window.setTimeout(() => {
+        setPhase('success');
+      }, 520);
+    }, 850);
   };
 
   const handleResetDemo = (): void => {
@@ -161,7 +166,7 @@ export function LoginForm() {
             name="email"
             type="email"
             value={email}
-            disabled={phase === 'submitting'}
+            disabled={phase !== 'idle'}
             onChange={setEmail}
             onBlurField={() => setTouched((prev) => ({ ...prev, email: true }))}
             placeholder="pilot@aether.space"
@@ -174,7 +179,7 @@ export function LoginForm() {
             name="password"
             type="password"
             value={password}
-            disabled={phase === 'submitting'}
+            disabled={phase !== 'idle'}
             onChange={setPassword}
             onBlurField={() => setTouched((prev) => ({ ...prev, password: true }))}
             placeholder="Minimum 8 characters"
@@ -183,14 +188,15 @@ export function LoginForm() {
           />
 
           <div className="pt-2">
-            <button
-              type="submit"
-              disabled={phase === 'submitting'}
-              aria-busy={phase === 'submitting'}
-              className="min-h-12 w-full rounded-xl border border-white/15 bg-white/10 px-5 py-3 text-sm font-medium tracking-wide text-white transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-aether-cyan/70 disabled:cursor-wait disabled:opacity-75"
-            >
-              {phase === 'submitting' ? 'Verifying Demo Sequence...' : 'Enter Demo Portal'}
-            </button>
+            <SubmitButton
+              status={
+                phase === 'button-success'
+                  ? 'success'
+                  : phase === 'submitting'
+                    ? 'submitting'
+                    : 'idle'
+              }
+            />
           </div>
         </motion.form>
       )}
