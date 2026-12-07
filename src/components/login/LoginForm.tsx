@@ -2,10 +2,18 @@ import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, RotateCcw } from 'lucide-react';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
+import type {
+  OrbFocusTarget,
+  OrbInteractionState,
+} from '../experience/orbInteraction';
 import { InputField } from './InputField';
 import { SubmitButton } from './SubmitButton';
 
 export type LoginSubmissionPhase = 'idle' | 'submitting' | 'button-success' | 'success';
+
+export interface LoginFormProps {
+  onInteractionChange?: (state: OrbInteractionState) => void;
+}
 
 interface FormErrors {
   email?: string;
@@ -40,7 +48,7 @@ function validatePassword(value: string): string | undefined {
   return undefined;
 }
 
-export function LoginForm() {
+export function LoginForm({ onInteractionChange }: LoginFormProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const timerRef = useRef<number | null>(null);
 
@@ -53,14 +61,9 @@ export function LoginForm() {
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [phase, setPhase] = useState<LoginSubmissionPhase>('idle');
   const [verifiedDemoEmail, setVerifiedDemoEmail] = useState('');
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) {
-        window.clearTimeout(timerRef.current);
-      }
-    };
-  }, []);
+  const [focusTarget, setFocusTarget] = useState<OrbFocusTarget>('idle');
+  const [buttonHovered, setButtonHovered] = useState(false);
+  const [buttonPressed, setButtonPressed] = useState(false);
 
   const errors: FormErrors = {
     email:
@@ -68,6 +71,30 @@ export function LoginForm() {
     password:
       touched.password || submitAttempted ? validatePassword(password) : undefined,
   };
+
+  const hasValidationError = Boolean(errors.email || errors.password);
+
+  useEffect(() => {
+    onInteractionChange?.({
+      focusTarget,
+      buttonHovered,
+      buttonPressed,
+      authPhase:
+        phase === 'button-success' || phase === 'success'
+          ? 'success'
+          : phase === 'submitting'
+            ? 'submitting'
+            : 'idle',
+      hasValidationError,
+    });
+  }, [
+    buttonHovered,
+    buttonPressed,
+    focusTarget,
+    hasValidationError,
+    onInteractionChange,
+    phase,
+  ]);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -107,8 +134,19 @@ export function LoginForm() {
     setTouched({ email: false, password: false });
     setSubmitAttempted(false);
     setVerifiedDemoEmail('');
+    setFocusTarget('idle');
+    setButtonHovered(false);
+    setButtonPressed(false);
     setPhase('idle');
   };
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
 
   return (
     <AnimatePresence mode="wait" initial={false}>
@@ -168,7 +206,11 @@ export function LoginForm() {
             value={email}
             disabled={phase !== 'idle'}
             onChange={setEmail}
-            onBlurField={() => setTouched((prev) => ({ ...prev, email: true }))}
+            onFocusField={() => setFocusTarget('email')}
+            onBlurField={() => {
+              setTouched((prev) => ({ ...prev, email: true }));
+              setFocusTarget((prev) => (prev === 'email' ? 'idle' : prev));
+            }}
             placeholder="pilot@aether.space"
             autoComplete="email"
             error={errors.email}
@@ -181,7 +223,11 @@ export function LoginForm() {
             value={password}
             disabled={phase !== 'idle'}
             onChange={setPassword}
-            onBlurField={() => setTouched((prev) => ({ ...prev, password: true }))}
+            onFocusField={() => setFocusTarget('password')}
+            onBlurField={() => {
+              setTouched((prev) => ({ ...prev, password: true }));
+              setFocusTarget((prev) => (prev === 'password' ? 'idle' : prev));
+            }}
             placeholder="Minimum 8 characters"
             autoComplete="current-password"
             error={errors.password}
@@ -196,6 +242,13 @@ export function LoginForm() {
                     ? 'submitting'
                     : 'idle'
               }
+              onHoverChange={setButtonHovered}
+              onPressChange={setButtonPressed}
+              onFocusChange={(focused) => {
+                setFocusTarget((prev) =>
+                  focused ? 'submit' : prev === 'submit' ? 'idle' : prev
+                );
+              }}
             />
           </div>
         </motion.form>

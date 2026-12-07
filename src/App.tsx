@@ -1,8 +1,12 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
 import { fadeRevealVariants } from './animations/motion';
 import { AtmosphericBackdrop } from './components/background/AtmosphericBackdrop';
+import {
+  DEFAULT_ORB_INTERACTION,
+  type OrbInteractionState,
+} from './components/experience/orbInteraction';
 import { LoginForm } from './components/login/LoginForm';
 import { LoginPanel } from './components/login/LoginPanel';
 import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion';
@@ -11,12 +15,20 @@ const OrbScene = lazy(() => import('./components/experience/OrbScene'));
 
 export function App() {
   const prefersReducedMotion = usePrefersReducedMotion();
+  const [orbInteraction, setOrbInteraction] = useState<OrbInteractionState>(
+    DEFAULT_ORB_INTERACTION
+  );
+
+  const panelAccentActive =
+    orbInteraction.focusTarget !== 'idle' ||
+    orbInteraction.buttonHovered ||
+    orbInteraction.authPhase !== 'idle';
 
   return (
     <main className="relative flex min-h-dvh w-full flex-col justify-between overflow-x-hidden bg-midnight-950 px-5 py-7 text-aether-ice sm:px-8 sm:py-10 lg:px-14 lg:py-12">
       <AtmosphericBackdrop />
       <Suspense fallback={null}>
-        <OrbScene />
+        <OrbScene interaction={orbInteraction} />
       </Suspense>
 
       <div className="relative z-10 mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
@@ -49,8 +61,8 @@ export function App() {
 
         {/* Floating Liquid-Glass Authentication Column */}
         <div className="flex w-full justify-center lg:col-span-5 lg:justify-end">
-          <LoginPanel>
-            <LoginForm />
+          <LoginPanel accentActive={panelAccentActive}>
+            <LoginForm onInteractionChange={setOrbInteraction} />
           </LoginPanel>
         </div>
       </div>

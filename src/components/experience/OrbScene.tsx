@@ -2,8 +2,12 @@ import { Component, type ErrorInfo, type ReactNode, useEffect, useRef, useState 
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
-import { LiquidOrb, type PointerVector } from './LiquidOrb';
+import { LiquidOrb, type OrbAnchorOffset, type PointerVector } from './LiquidOrb';
 import { ParticleField } from './ParticleField';
+import {
+  DEFAULT_ORB_INTERACTION,
+  type OrbInteractionState,
+} from './orbInteraction';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 
 interface ErrorBoundaryProps {
@@ -76,13 +80,21 @@ function useCompactViewport(breakpoint = 768): boolean {
 
 interface SceneRigProps {
   pointerRef: React.RefObject<PointerVector>;
+  interactionRef: React.RefObject<OrbInteractionState>;
   reducedMotion: boolean;
   compact: boolean;
 }
 
-function SceneRig({ pointerRef, reducedMotion, compact }: SceneRigProps) {
+function SceneRig({
+  pointerRef,
+  interactionRef,
+  reducedMotion,
+  compact,
+}: SceneRigProps) {
   const keyLightRef = useRef<THREE.DirectionalLight>(null);
   const rimLightRef = useRef<THREE.PointLight>(null);
+  const violetLightRef = useRef<THREE.PointLight>(null);
+  const anchorRef = useRef<OrbAnchorOffset>({ x: 0, y: 0 });
   const { camera, size } = useThree();
 
   useEffect(() => {
@@ -93,11 +105,26 @@ function SceneRig({ pointerRef, reducedMotion, compact }: SceneRigProps) {
     const aspect = size.width / Math.max(size.height, 1);
     perspective.position.z = aspect < 0.85 ? 6.6 : compact ? 5.9 : 5.2;
     perspective.updateProjectionMatrix();
+
+    // Asymmetric desktop anchor shifts orb cleanly into the left spatial stage
+    if (size.width >= 1024 && aspect >= 1.1) {
+      anchorRef.current.x = -1.18;
+      anchorRef.current.y = -0.04;
+    } else {
+      anchorRef.current.x = 0;
+      anchorRef.current.y = 0;
+    }
   }, [camera, compact, size.height, size.width]);
 
   useFrame((state, delta) => {
     const clampedDelta = Math.min(delta, 0.05);
     const pointer = pointerRef.current;
+    const interaction = interactionRef.current;
+
+    const isSuccess = interaction.authPhase === 'success';
+    const isSubmitting = interaction.authPhase === 'submitting';
+    const isSubmitActive =
+      interaction.buttonHovered || interaction.focusTarget === 'submit';
 
     if (keyLightRef.current) {
       keyLightRef.current.position.x = THREE.MathUtils.damp(
@@ -128,6 +155,33 @@ function SceneRig({ pointerRef, reducedMotion, compact }: SceneRigProps) {
         2.8,
         clampedDelta
       );
+
+      const targetCyanIntensity = isSuccess
+        ? 6.4
+        : isSubmitting || isSubmitActive || interaction.focusTarget === 'email'
+          ? 5.4
+          : 4.2;
+      rimLightRef.current.intensity = THREE.MathUtils.damp(
+        rimLightRef.current.intensity,
+        targetCyanIntensity,
+        3.6,
+        clampedDelta
+      );
+    }
+
+    if (violetLightRef.current) {
+      const targetVioletIntensity =
+        interaction.focusTarget === 'password'
+          ? 5.0
+          : isSubmitting
+            ? 4.6
+            : 3.6;
+      violetLightRef.current.intensity = THREE.MathUtils.damp(
+        violetLightRef.current.intensity,
+        targetVioletIntensity,
+        3.6,
+        clampedDelta
+      );
     }
   });
 
@@ -149,6 +203,7 @@ function SceneRig({ pointerRef, reducedMotion, compact }: SceneRigProps) {
         color="#22d3ee"
       />
       <pointLight
+        ref={violetLightRef}
         position={[3.0, -2.6, -2.2]}
         intensity={3.6}
         distance={12}
@@ -199,6 +254,8 @@ function SceneRig({ pointerRef, reducedMotion, compact }: SceneRigProps) {
       />
       <LiquidOrb
         pointerRef={pointerRef}
+        interactionRef={interactionRef}
+        anchorRef={anchorRef}
         reducedMotion={reducedMotion}
         compact={compact}
       />
@@ -247,13 +304,22 @@ function usePageHidden(): boolean {
   return hidden;
 }
 
-export function OrbScene() {
+export interface OrbSceneProps {
+  interaction?: OrbInteractionState;
+}
+
+export function OrbScene({ interaction = DEFAULT_ORB_INTERACTION }: OrbSceneProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const compact = useCompactViewport();
   const isPageHidden = usePageHidden();
   const [webglReady, setWebglReady] = useState<boolean>(() => detectWebGLSupport());
   const [canvasEl, setCanvasEl] = useState<HTMLCanvasElement | null>(null);
   const pointerRef = useRef<PointerVector>({ x: 0, y: 0 });
+  const interactionRef = useRef<OrbInteractionState>(interaction);
+
+  useEffect(() => {
+    interactionRef.current = interaction;
+  }, [interaction]);
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -341,6 +407,7 @@ export function OrbScene() {
         >
           <SceneRig
             pointerRef={pointerRef}
+            interactionRef={interactionRef}
             reducedMotion={prefersReducedMotion}
             compact={compact}
           />
