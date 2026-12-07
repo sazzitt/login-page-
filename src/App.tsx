@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
 import { fadeRevealVariants } from './animations/motion';
 import { AtmosphericBackdrop } from './components/background/AtmosphericBackdrop';
+import { LoginForm } from './components/login/LoginForm';
 import { LoginPanel } from './components/login/LoginPanel';
 import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion';
 
@@ -48,7 +49,9 @@ export function App() {
 
         {/* Floating Liquid-Glass Authentication Column */}
         <div className="flex w-full justify-center lg:col-span-5 lg:justify-end">
-          <LoginPanel />
+          <LoginPanel>
+            <LoginForm />
+          </LoginPanel>
         </div>
       </div>
     </main>
