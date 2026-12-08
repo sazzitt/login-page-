@@ -115,6 +115,25 @@ export function SubmitButton({
         className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-white/45 to-transparent"
       />
 
+      {/* Loading shimmer sweep during simulated verification */}
+      {status === 'submitting' && !prefersReducedMotion && (
+        <motion.span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 w-1/2 -skew-x-12"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.22), transparent)',
+          }}
+          initial={{ x: '-120%' }}
+          animate={{ x: '260%' }}
+          transition={{
+            duration: 1.05,
+            repeat: Number.POSITIVE_INFINITY,
+            ease: 'easeInOut',
+          }}
+        />
+      )}
+
       <span className="relative z-10 flex items-center justify-center gap-2.5">
         <AnimatePresence mode="wait" initial={false}>
           {status === 'submitting' ? (

@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import gsap from 'gsap';
 import { CheckCircle2, RotateCcw } from 'lucide-react';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import type {
@@ -51,6 +52,7 @@ function validatePassword(value: string): string | undefined {
 export function LoginForm({ onInteractionChange }: LoginFormProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const timerRef = useRef<number | null>(null);
+  const formShakeRef = useRef<HTMLFormElement>(null);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -64,6 +66,7 @@ export function LoginForm({ onInteractionChange }: LoginFormProps) {
   const [focusTarget, setFocusTarget] = useState<OrbFocusTarget>('idle');
   const [buttonHovered, setButtonHovered] = useState(false);
   const [buttonPressed, setButtonPressed] = useState(false);
+  const [invalidPulseCount, setInvalidPulseCount] = useState(0);
 
   const errors: FormErrors = {
     email:
@@ -107,6 +110,7 @@ export function LoginForm({ onInteractionChange }: LoginFormProps) {
     const passwordError = validatePassword(password);
 
     if (emailError || passwordError) {
+      setInvalidPulseCount((count) => count + 1);
       return;
     }
 
@@ -137,8 +141,30 @@ export function LoginForm({ onInteractionChange }: LoginFormProps) {
     setFocusTarget('idle');
     setButtonHovered(false);
     setButtonPressed(false);
+    setInvalidPulseCount(0);
     setPhase('idle');
   };
+
+  useEffect(() => {
+    if (invalidPulseCount === 0 || prefersReducedMotion || !formShakeRef.current) {
+      return undefined;
+    }
+
+    const tween = gsap.fromTo(
+      formShakeRef.current,
+      { x: -5 },
+      {
+        x: 0,
+        duration: 0.36,
+        ease: 'elastic.out(1.2, 0.4)',
+        clearProps: 'transform',
+      }
+    );
+
+    return () => {
+      tween.kill();
+    };
+  }, [invalidPulseCount, prefersReducedMotion]);
 
   useEffect(() => {
     return () => {
@@ -161,9 +187,14 @@ export function LoginForm({ onInteractionChange }: LoginFormProps) {
           transition={{ duration: prefersReducedMotion ? 0 : 0.42, ease: [0.22, 1, 0.36, 1] }}
           className="space-y-5 rounded-2xl border border-aether-cyan/25 bg-aether-cyan/[0.06] p-5 text-center"
         >
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-aether-cyan/35 bg-aether-cyan/15 text-aether-cyan shadow-[0_0_28px_-4px_rgba(34,211,238,0.55)]">
+          <motion.div
+            initial={prefersReducedMotion ? false : { scale: 0.72, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-aether-cyan/35 bg-aether-cyan/15 text-aether-cyan shadow-[0_0_28px_-4px_rgba(34,211,238,0.55)]"
+          >
             <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
-          </div>
+          </motion.div>
 
           <div className="space-y-1.5">
             <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-aether-cyan">
@@ -179,24 +210,26 @@ export function LoginForm({ onInteractionChange }: LoginFormProps) {
             </p>
           </div>
 
-          <button
+          <motion.button
             type="button"
+            whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
             onClick={handleResetDemo}
             className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-xs font-medium uppercase tracking-[0.18em] text-slate-100 transition-colors hover:border-aether-cyan/40 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-aether-cyan/70"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             Return to Portal
-          </button>
+          </motion.button>
         </motion.div>
       ) : (
         <motion.form
+          ref={formShakeRef}
           key="demo-form"
           onSubmit={handleSubmit}
           noValidate
           initial={prefersReducedMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
-          transition={{ duration: prefersReducedMotion ? 0 : 0.25 }}
+          transition={{ duration: prefersReducedMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
           className="space-y-4"
         >
           <InputField

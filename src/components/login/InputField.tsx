@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { validationMessageVariants } from '../../animations/motion';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 
@@ -89,8 +89,14 @@ export function InputField({
         />
 
         <div className="relative flex items-center">
-          <span
+          <motion.span
             aria-hidden="true"
+            animate={
+              prefersReducedMotion
+                ? undefined
+                : { scale: isFocused ? 1.08 : 1 }
+            }
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className={`pointer-events-none flex items-center pl-3.5 transition-colors duration-300 ${
               hasError
                 ? 'text-rose-300'
@@ -100,7 +106,7 @@ export function InputField({
             }`}
           >
             <Icon className="h-4 w-4" />
-          </span>
+          </motion.span>
 
           <input
             id={inputId}
@@ -129,9 +135,10 @@ export function InputField({
           />
 
           {isPassword && (
-            <button
+            <motion.button
               type="button"
               disabled={disabled}
+              whileTap={prefersReducedMotion || disabled ? undefined : { scale: 0.9 }}
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
               aria-pressed={showPassword}
@@ -149,7 +156,7 @@ export function InputField({
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </motion.span>
               </AnimatePresence>
-            </button>
+            </motion.button>
           )}
         </div>
 
@@ -181,9 +188,10 @@ export function InputField({
             initial={prefersReducedMotion ? false : 'initial'}
             animate="animate"
             exit={prefersReducedMotion ? undefined : 'exit'}
-            className="overflow-hidden pl-1 text-xs font-medium text-rose-300"
+            className="flex items-center gap-1.5 overflow-hidden pl-1 text-xs font-medium text-rose-300"
           >
-            {error}
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{error}</span>
           </motion.p>
         )}
       </AnimatePresence>
