@@ -2,9 +2,14 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { PointerVector } from './LiquidOrb';
+import {
+  DEFAULT_ORB_INTERACTION,
+  type OrbInteractionState,
+} from './orbInteraction';
 
 export interface ParticleFieldProps {
   pointerRef: React.RefObject<PointerVector>;
+  interactionRef?: React.RefObject<OrbInteractionState>;
   reducedMotion: boolean;
   compact?: boolean;
 }
@@ -69,10 +74,12 @@ function createSeededRandom(seed: number): () => number {
 
 export function ParticleField({
   pointerRef,
+  interactionRef,
   reducedMotion,
   compact = false,
 }: ParticleFieldProps) {
   const pointsRef = useRef<THREE.Points>(null);
+  const particleTimeRef = useRef(0);
   const gl = useThree((state) => state.gl);
 
   const count = compact ? 72 : 140;
@@ -156,7 +163,7 @@ export function ParticleField({
     };
   }, [geometry, material]);
 
-  useFrame((state, delta) => {
+  useFrame((_state, delta) => {
     const clampedDelta = Math.min(delta, 0.05);
     const pointer = pointerRef.current;
 
@@ -175,9 +182,19 @@ export function ParticleField({
     );
 
     if (!reducedMotion) {
-      uniforms.uTime.value = state.clock.elapsedTime;
+      const interaction = interactionRef?.current ?? DEFAULT_ORB_INTERACTION;
+      const driftScale =
+        interaction.authPhase === 'submitting'
+          ? 1.65
+          : interaction.authPhase === 'success'
+            ? 1.35
+            : interaction.buttonHovered
+              ? 1.25
+              : 1;
+      particleTimeRef.current += clampedDelta * driftScale;
+      uniforms.uTime.value = particleTimeRef.current;
       if (pointsRef.current) {
-        pointsRef.current.rotation.y = state.clock.elapsedTime * 0.015;
+        pointsRef.current.rotation.y = particleTimeRef.current * 0.015;
       }
     }
   });

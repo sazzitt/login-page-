@@ -99,6 +99,14 @@ const COLOR_CYAN = new THREE.Color('#22d3ee');
 const COLOR_DEEP_VIOLET = new THREE.Color('#8b5cf6');
 const COLOR_ALERT = new THREE.Color('#fb7185');
 
+const ATTENUATION_VIOLET = new THREE.Color('#6d28d9');
+const ATTENUATION_CYAN = new THREE.Color('#0891b2');
+const ATTENUATION_ALERT = new THREE.Color('#be123c');
+
+const RING_SILVER = new THREE.Color('#cbd5e1');
+const RING_CYAN = new THREE.Color('#67e8f9');
+const RING_ALERT = new THREE.Color('#fda4af');
+
 export function LiquidOrb({
   pointerRef,
   interactionRef,
@@ -110,6 +118,7 @@ export function LiquidOrb({
   const ringRef = useRef<THREE.Mesh>(null);
   const coreLightRef = useRef<THREE.PointLight>(null);
   const ringAngleRef = useRef(0);
+  const coreTimeRef = useRef(0);
   const entranceProgressRef = useRef(reducedMotion ? 1 : 0);
 
   const coreUniforms = useMemo(
@@ -239,7 +248,20 @@ export function LiquidOrb({
     }
 
     const elapsed = state.clock.elapsedTime;
-    coreUniforms.uTime.value = elapsed;
+    const coreSpeed = isSubmitting
+      ? 1.7
+      : isSuccess
+        ? 1.25
+        : isSubmitActive
+          ? 1.32
+          : interaction.focusTarget === 'email'
+            ? 1.15
+            : interaction.focusTarget === 'password'
+              ? 0.88
+              : 1;
+    coreTimeRef.current += clampedDelta * coreSpeed;
+    coreUniforms.uTime.value = coreTimeRef.current;
+
     coreUniforms.uPointer.value.x = THREE.MathUtils.damp(
       coreUniforms.uPointer.value.x,
       pointer.x,
@@ -307,7 +329,37 @@ export function LiquidOrb({
       ringRef.current.rotation.z = ringAngleRef.current;
       ringRef.current.rotation.x = Math.PI * 0.37 + Math.sin(elapsed * 0.35) * 0.07;
       ringRef.current.rotation.y = Math.cos(elapsed * 0.28) * 0.12 + pointer.x * 0.18;
+
+      const targetRingOpacity = isSuccess || isSubmitting ? 0.68 : isSubmitActive ? 0.56 : 0.42;
+      ringMaterial.opacity = THREE.MathUtils.damp(
+        ringMaterial.opacity,
+        targetRingOpacity,
+        4,
+        clampedDelta
+      );
+      const targetRingColor = isSuccess
+        ? RING_CYAN
+        : interaction.hasValidationError
+          ? RING_ALERT
+          : RING_SILVER;
+      ringMaterial.color.lerp(targetRingColor, 1 - Math.exp(-3.5 * clampedDelta));
     }
+
+    const targetAttenuation = isSuccess || isSubmitActive || interaction.focusTarget === 'email'
+      ? ATTENUATION_CYAN
+      : interaction.hasValidationError
+        ? ATTENUATION_ALERT
+        : ATTENUATION_VIOLET;
+    glassMaterial.attenuationColor.lerp(
+      targetAttenuation,
+      1 - Math.exp(-3.0 * clampedDelta)
+    );
+    glassMaterial.attenuationDistance = THREE.MathUtils.damp(
+      glassMaterial.attenuationDistance,
+      isSuccess ? 3.1 : isSubmitting ? 2.9 : 2.5,
+      3.2,
+      clampedDelta
+    );
 
     if (coreLightRef.current) {
       const baseIntensity = isSuccess

@@ -254,6 +254,7 @@ function SceneRig({
 
       <ParticleField
         pointerRef={pointerRef}
+        interactionRef={interactionRef}
         reducedMotion={reducedMotion}
         compact={compact}
       />
