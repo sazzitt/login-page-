@@ -82,9 +82,20 @@ export function LoginPanel({
 
   useEffect(() => {
     if (!enableCursorMotion) {
+      rectRef.current = null;
       rawRotateX.set(0);
       rawRotateY.set(0);
+      return undefined;
     }
+
+    const invalidateRect = (): void => {
+      rectRef.current = null;
+    };
+
+    window.addEventListener('resize', invalidateRect, { passive: true });
+    return () => {
+      window.removeEventListener('resize', invalidateRect);
+    };
   }, [enableCursorMotion, rawRotateX, rawRotateY]);
 
   const handlePointerEnter = (): void => {
@@ -165,6 +176,7 @@ export function LoginPanel({
                 transformPerspective: 1100,
                 rotateX,
                 rotateY,
+                willChange: 'transform',
               }
             : undefined
         }

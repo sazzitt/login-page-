@@ -1,4 +1,4 @@
-import { Component, type ErrorInfo, type ReactNode, useEffect, useRef, useState } from 'react';
+import { Component, type ErrorInfo, type ReactNode, memo, useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
@@ -8,6 +8,7 @@ import {
   DEFAULT_ORB_INTERACTION,
   type OrbInteractionState,
 } from './orbInteraction';
+import { useFinePointer } from '../../hooks/useFinePointer';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 
 interface ErrorBoundaryProps {
@@ -314,8 +315,11 @@ export interface OrbSceneProps {
   interaction?: OrbInteractionState;
 }
 
-export function OrbScene({ interaction = DEFAULT_ORB_INTERACTION }: OrbSceneProps) {
+function OrbSceneComponent({
+  interaction = DEFAULT_ORB_INTERACTION,
+}: OrbSceneProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
+  const isFinePointer = useFinePointer();
   const compact = useCompactViewport();
   const isPageHidden = usePageHidden();
   const [webglReady, setWebglReady] = useState<boolean>(() => detectWebGLSupport());
@@ -323,6 +327,10 @@ export function OrbScene({ interaction = DEFAULT_ORB_INTERACTION }: OrbSceneProp
   const [canvasVisible, setCanvasVisible] = useState<boolean>(prefersReducedMotion);
   const pointerRef = useRef<PointerVector>({ x: 0, y: 0 });
   const interactionRef = useRef<OrbInteractionState>(interaction);
+  const viewportRef = useRef<{ width: number; height: number }>({
+    width: typeof window !== 'undefined' ? Math.max(window.innerWidth, 1) : 1,
+    height: typeof window !== 'undefined' ? Math.max(window.innerHeight, 1) : 1,
+  });
 
   useEffect(() => {
     interactionRef.current = interaction;
@@ -333,9 +341,13 @@ export function OrbScene({ interaction = DEFAULT_ORB_INTERACTION }: OrbSceneProp
       return undefined;
     }
 
+    const syncViewport = (): void => {
+      viewportRef.current.width = Math.max(window.innerWidth, 1);
+      viewportRef.current.height = Math.max(window.innerHeight, 1);
+    };
+
     const updatePointer = (clientX: number, clientY: number): void => {
-      const width = Math.max(window.innerWidth, 1);
-      const height = Math.max(window.innerHeight, 1);
+      const { width, height } = viewportRef.current;
       pointerRef.current.x = THREE.MathUtils.clamp((clientX / width) * 2 - 1, -1, 1);
       pointerRef.current.y = THREE.MathUtils.clamp(-((clientY / height) * 2 - 1), -1, 1);
     };
@@ -349,20 +361,27 @@ export function OrbScene({ interaction = DEFAULT_ORB_INTERACTION }: OrbSceneProp
       pointerRef.current.y = 0;
     };
 
-    window.addEventListener('pointermove', handlePointer, { passive: true });
+    syncViewport();
+    window.addEventListener('resize', syncViewport, { passive: true });
+    if (isFinePointer) {
+      window.addEventListener('pointermove', handlePointer, { passive: true });
+    }
     window.addEventListener('pointerdown', handlePointer, { passive: true });
     window.addEventListener('pointerleave', handlePointerReset, { passive: true });
     window.addEventListener('pointercancel', handlePointerReset, { passive: true });
     window.addEventListener('blur', handlePointerReset, { passive: true });
 
     return () => {
-      window.removeEventListener('pointermove', handlePointer);
+      window.removeEventListener('resize', syncViewport);
+      if (isFinePointer) {
+        window.removeEventListener('pointermove', handlePointer);
+      }
       window.removeEventListener('pointerdown', handlePointer);
       window.removeEventListener('pointerleave', handlePointerReset);
       window.removeEventListener('pointercancel', handlePointerReset);
       window.removeEventListener('blur', handlePointerReset);
     };
-  }, []);
+  }, [isFinePointer]);
 
   useEffect(() => {
     if (!canvasEl) {
@@ -426,5 +445,7 @@ export function OrbScene({ interaction = DEFAULT_ORB_INTERACTION }: OrbSceneProp
     </CanvasErrorBoundary>
   );
 }
+
+export const OrbScene = memo(OrbSceneComponent);
 
 export default OrbScene;

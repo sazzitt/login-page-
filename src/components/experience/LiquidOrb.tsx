@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
@@ -107,7 +107,7 @@ const RING_SILVER = new THREE.Color('#cbd5e1');
 const RING_CYAN = new THREE.Color('#67e8f9');
 const RING_ALERT = new THREE.Color('#fda4af');
 
-export function LiquidOrb({
+function LiquidOrbComponent({
   pointerRef,
   interactionRef,
   anchorRef,
@@ -425,3 +425,5 @@ export function LiquidOrb({
     </group>
   );
 }
+
+export const LiquidOrb = memo(LiquidOrbComponent);

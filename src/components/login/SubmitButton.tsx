@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useMotionValue, useSpring } from 'framer-motion';
 import { ArrowRight, Check, Loader2 } from 'lucide-react';
 import { useFinePointer } from '../../hooks/useFinePointer';
@@ -32,6 +32,24 @@ export function SubmitButton({
   const springY = useSpring(rawY, { stiffness: 260, damping: 22, mass: 0.5 });
 
   const isBusy = status !== 'idle';
+
+  useEffect(() => {
+    if (!enablePointerFX) {
+      rectRef.current = null;
+      rawX.set(0);
+      rawY.set(0);
+      return undefined;
+    }
+
+    const invalidateRect = (): void => {
+      rectRef.current = null;
+    };
+
+    window.addEventListener('resize', invalidateRect, { passive: true });
+    return () => {
+      window.removeEventListener('resize', invalidateRect);
+    };
+  }, [enablePointerFX, rawX, rawY]);
 
   const handlePointerEnter = (): void => {
     onHoverChange?.(true);

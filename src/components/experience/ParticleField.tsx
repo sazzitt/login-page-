@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { PointerVector } from './LiquidOrb';
@@ -72,7 +72,7 @@ function createSeededRandom(seed: number): () => number {
   };
 }
 
-export function ParticleField({
+function ParticleFieldComponent({
   pointerRef,
   interactionRef,
   reducedMotion,
@@ -201,3 +201,5 @@ export function ParticleField({
 
   return <points ref={pointsRef} geometry={geometry} material={material} />;
 }
+
+export const ParticleField = memo(ParticleFieldComponent);
