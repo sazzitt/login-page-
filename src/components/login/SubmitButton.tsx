@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { AnimatePresence, motion, useMotionValue, useSpring } from 'framer-motion';
 import { ArrowRight, Check, Loader2 } from 'lucide-react';
+import { useFinePointer } from '../../hooks/useFinePointer';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 
 export type SubmitButtonStatus = 'idle' | 'submitting' | 'success';
@@ -19,7 +20,11 @@ export function SubmitButton({
   onFocusChange,
 }: SubmitButtonProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
+  const isFinePointer = useFinePointer();
+  const enablePointerFX = isFinePointer && !prefersReducedMotion;
+
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const rectRef = useRef<DOMRect | null>(null);
 
   const rawX = useMotionValue(0);
   const rawY = useMotionValue(0);
@@ -28,20 +33,28 @@ export function SubmitButton({
 
   const isBusy = status !== 'idle';
 
+  const handlePointerEnter = (): void => {
+    onHoverChange?.(true);
+    if (enablePointerFX && buttonRef.current) {
+      rectRef.current = buttonRef.current.getBoundingClientRect();
+    }
+  };
+
   const handlePointerMove = (event: React.PointerEvent<HTMLButtonElement>): void => {
-    const element = buttonRef.current;
-    if (!element) {
+    if (!enablePointerFX || event.pointerType !== 'mouse' || !buttonRef.current) {
       return;
     }
 
-    const rect = element.getBoundingClientRect();
+    const rect = rectRef.current ?? buttonRef.current.getBoundingClientRect();
+    rectRef.current = rect;
+
     const relX = event.clientX - rect.left;
     const relY = event.clientY - rect.top;
 
-    element.style.setProperty('--spot-x', `${relX}px`);
-    element.style.setProperty('--spot-y', `${relY}px`);
+    buttonRef.current.style.setProperty('--spot-x', `${relX}px`);
+    buttonRef.current.style.setProperty('--spot-y', `${relY}px`);
 
-    if (!prefersReducedMotion && !isBusy && event.pointerType === 'mouse') {
+    if (!isBusy) {
       const normX = (relX / Math.max(rect.width, 1) - 0.5) * 2;
       const normY = (relY / Math.max(rect.height, 1) - 0.5) * 2;
       rawX.set(normX * 4.5);
@@ -50,6 +63,7 @@ export function SubmitButton({
   };
 
   const handlePointerLeave = (): void => {
+    rectRef.current = null;
     rawX.set(0);
     rawY.set(0);
     onHoverChange?.(false);
@@ -63,15 +77,15 @@ export function SubmitButton({
       disabled={status === 'submitting'}
       aria-busy={status === 'submitting'}
       style={
-        prefersReducedMotion
-          ? undefined
-          : {
+        enablePointerFX
+          ? {
               x: springX,
               y: springY,
             }
+          : undefined
       }
       whileTap={prefersReducedMotion || isBusy ? undefined : { scale: 0.985 }}
-      onPointerEnter={() => onHoverChange?.(true)}
+      onPointerEnter={handlePointerEnter}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       onPointerDown={() => onPressChange?.(true)}

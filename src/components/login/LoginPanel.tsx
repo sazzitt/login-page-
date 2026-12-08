@@ -1,8 +1,9 @@
 import { type ReactNode, useEffect, useRef } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useMotionValue, useSpring } from 'framer-motion';
 import gsap from 'gsap';
 import { ShieldCheck } from 'lucide-react';
 import { panelItemVariants, panelStaggerVariants } from '../../animations/motion';
+import { useFinePointer } from '../../hooks/useFinePointer';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 
 export interface LoginPanelProps {
@@ -12,7 +13,59 @@ export interface LoginPanelProps {
 
 export function LoginPanel({ children, accentActive = false }: LoginPanelProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
+  const isFinePointer = useFinePointer();
+  const enableCursorMotion = isFinePointer && !prefersReducedMotion;
+
+  const cardRef = useRef<HTMLDivElement>(null);
   const sheenRef = useRef<HTMLDivElement>(null);
+  const rectRef = useRef<DOMRect | null>(null);
+
+  const rawRotateX = useMotionValue(0);
+  const rawRotateY = useMotionValue(0);
+  const rotateX = useSpring(rawRotateX, { stiffness: 170, damping: 24, mass: 0.6 });
+  const rotateY = useSpring(rawRotateY, { stiffness: 170, damping: 24, mass: 0.6 });
+
+  useEffect(() => {
+    if (!enableCursorMotion) {
+      rawRotateX.set(0);
+      rawRotateY.set(0);
+    }
+  }, [enableCursorMotion, rawRotateX, rawRotateY]);
+
+  const handlePointerEnter = (): void => {
+    if (!enableCursorMotion || !cardRef.current) {
+      return;
+    }
+    rectRef.current = cardRef.current.getBoundingClientRect();
+  };
+
+  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>): void => {
+    if (!enableCursorMotion || event.pointerType !== 'mouse' || !cardRef.current) {
+      return;
+    }
+
+    const rect = rectRef.current ?? cardRef.current.getBoundingClientRect();
+    rectRef.current = rect;
+
+    const relX = event.clientX - rect.left;
+    const relY = event.clientY - rect.top;
+
+    cardRef.current.style.setProperty('--panel-spot-x', `${relX}px`);
+    cardRef.current.style.setProperty('--panel-spot-y', `${relY}px`);
+
+    const normX = (relX / Math.max(rect.width, 1) - 0.5) * 2;
+    const normY = (relY / Math.max(rect.height, 1) - 0.5) * 2;
+
+    // Controlled perspective response (±2deg max) to avoid motion fatigue
+    rawRotateY.set(normX * 2.0);
+    rawRotateX.set(-normY * 1.8);
+  };
+
+  const handlePointerLeave = (): void => {
+    rectRef.current = null;
+    rawRotateX.set(0);
+    rawRotateY.set(0);
+  };
 
   useEffect(() => {
     if (prefersReducedMotion || !sheenRef.current) {
@@ -46,21 +99,49 @@ export function LoginPanel({ children, accentActive = false }: LoginPanelProps) 
       animate="visible"
       variants={panelStaggerVariants}
     >
-      {/* Subtle atmospheric refraction halo behind the glass card */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute -inset-px rounded-[28px] transition-opacity duration-500 ${
-          accentActive ? 'opacity-90' : 'opacity-60'
-        }`}
-        style={{
-          background:
-            'linear-gradient(135deg, rgba(139, 92, 246, 0.35) 0%, rgba(255, 255, 255, 0.14) 38%, rgba(34, 211, 238, 0.28) 100%)',
-        }}
-      />
+      <motion.div
+        ref={cardRef}
+        onPointerEnter={handlePointerEnter}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+        style={
+          enableCursorMotion
+            ? {
+                transformPerspective: 1100,
+                rotateX,
+                rotateY,
+              }
+            : undefined
+        }
+        className="group/panel relative"
+      >
+        {/* Subtle atmospheric refraction halo behind the glass card */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute -inset-px rounded-[28px] transition-opacity duration-500 ${
+            accentActive ? 'opacity-90' : 'opacity-60'
+          }`}
+          style={{
+            background:
+              'linear-gradient(135deg, rgba(139, 92, 246, 0.35) 0%, rgba(255, 255, 255, 0.14) 38%, rgba(34, 211, 238, 0.28) 100%)',
+          }}
+        />
 
-      {/* Primary layered liquid-glass shell */}
-      <div className="relative overflow-hidden rounded-[27px] bg-gradient-to-b from-[#0b1224]/82 via-[#070b17]/78 to-[#050812]/88 p-5 shadow-[0_28px_90px_-18px_rgba(2,4,10,0.95),inset_0_1px_0_0_rgba(255,255,255,0.16)] backdrop-blur-xl sm:p-8 sm:backdrop-blur-2xl">
-        {/* Inner top-edge specular gradient */}
+        {/* Primary layered liquid-glass shell */}
+        <div className="relative overflow-hidden rounded-[27px] bg-gradient-to-b from-[#0b1224]/82 via-[#070b17]/78 to-[#050812]/88 p-5 shadow-[0_28px_90px_-18px_rgba(2,4,10,0.95),inset_0_1px_0_0_rgba(255,255,255,0.16)] backdrop-blur-xl sm:p-8 sm:backdrop-blur-2xl">
+          {/* Cursor-reactive liquid glass surface illumination (fine pointer only) */}
+          {enableCursorMotion && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover/panel:opacity-100"
+              style={{
+                background:
+                  'radial-gradient(280px circle at var(--panel-spot-x, 50%) var(--panel-spot-y, 20%), rgba(34, 211, 238, 0.1), rgba(139, 92, 246, 0.06) 45%, transparent 75%)',
+              }}
+            />
+          )}
+
+          {/* Inner top-edge specular gradient */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-32 opacity-75"
@@ -112,7 +193,8 @@ export function LoginPanel({ children, accentActive = false }: LoginPanelProps) 
             </p>
           </motion.div>
         </div>
-      </div>
+        </div>
+      </motion.div>
     </motion.section>
   );
 }
