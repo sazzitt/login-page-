@@ -113,7 +113,7 @@ export function App() {
 
         {/* Floating Liquid-Glass Authentication Column */}
         <div className="flex w-full justify-center lg:col-span-5 lg:justify-end">
-          <LoginPanel accentActive={panelAccentActive}>
+          <LoginPanel accentActive={panelAccentActive} interaction={orbInteraction}>
             <LoginForm onInteractionChange={setOrbInteraction} />
           </LoginPanel>
         </div>
