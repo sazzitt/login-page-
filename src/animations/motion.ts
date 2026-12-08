@@ -3,9 +3,28 @@ import gsap from 'gsap';
 
 export const LIQUID_EASE: readonly [number, number, number, number] = [0.22, 1, 0.36, 1];
 
+export const ENTRANCE_TIMING = {
+  backdropDuration: 1.1,
+  brandDelay: 0.14,
+  panelDelay: 0.24,
+} as const;
+
 export const LIQUID_TRANSITION: Transition = {
   duration: 0.9,
   ease: [0.22, 1, 0.36, 1],
+};
+
+export const backdropRevealVariants: Variants = {
+  hidden: {
+    opacity: 0,
+  },
+  visible: {
+    opacity: 1,
+    transition: {
+      duration: ENTRANCE_TIMING.backdropDuration,
+      ease: [0.22, 1, 0.36, 1],
+    },
+  },
 };
 
 export const fadeRevealVariants: Variants = {
@@ -34,7 +53,7 @@ export const panelStaggerVariants: Variants = {
       duration: 0.85,
       ease: [0.22, 1, 0.36, 1],
       staggerChildren: 0.08,
-      delayChildren: 0.12,
+      delayChildren: ENTRANCE_TIMING.panelDelay,
     },
   },
 };

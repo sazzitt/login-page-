@@ -1,13 +1,17 @@
 import { motion } from 'framer-motion';
+import { backdropRevealVariants } from '../../animations/motion';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 
 export function AtmosphericBackdrop() {
   const prefersReducedMotion = usePrefersReducedMotion();
 
   return (
-    <div
+    <motion.div
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 overflow-hidden bg-midnight-950"
+      initial={prefersReducedMotion ? false : 'hidden'}
+      animate="visible"
+      variants={backdropRevealVariants}
     >
       {/* Subtle violet atmospheric bloom */}
       <motion.div
@@ -61,6 +65,6 @@ export function AtmosphericBackdrop() {
             'radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(3, 5, 10, 0.85) 100%)',
         }}
       />
-    </div>
+    </motion.div>
   );
 }

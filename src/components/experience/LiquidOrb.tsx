@@ -110,6 +110,7 @@ export function LiquidOrb({
   const ringRef = useRef<THREE.Mesh>(null);
   const coreLightRef = useRef<THREE.PointLight>(null);
   const ringAngleRef = useRef(0);
+  const entranceProgressRef = useRef(reducedMotion ? 1 : 0);
 
   const coreUniforms = useMemo(
     () => ({
@@ -269,6 +270,15 @@ export function LiquidOrb({
             ? 1.022
             : 1 + Math.sin(elapsed * 0.95) * 0.015;
 
+    if (entranceProgressRef.current < 1) {
+      entranceProgressRef.current = Math.min(
+        1,
+        entranceProgressRef.current + clampedDelta * 0.9
+      );
+    }
+    const entranceEase = 1 - Math.pow(1 - entranceProgressRef.current, 3);
+    const entranceScaleFactor = 0.84 + 0.16 * entranceEase;
+
     const group = rootGroupRef.current;
     if (group) {
       const targetPosX = anchor.x + pointer.x * 0.2;
@@ -282,7 +292,12 @@ export function LiquidOrb({
       group.rotation.y = THREE.MathUtils.damp(group.rotation.y, targetRotY, 3.8, clampedDelta);
       group.rotation.x = THREE.MathUtils.damp(group.rotation.x, targetRotX, 3.8, clampedDelta);
 
-      const dampedScale = THREE.MathUtils.damp(group.scale.x, targetScale, 5.5, clampedDelta);
+      const dampedScale = THREE.MathUtils.damp(
+        group.scale.x,
+        targetScale * entranceScaleFactor,
+        5.5,
+        clampedDelta
+      );
       group.scale.setScalar(dampedScale);
     }
 
@@ -331,7 +346,7 @@ export function LiquidOrb({
   });
 
   return (
-    <group ref={rootGroupRef} position={[0, 0, 0]}>
+    <group ref={rootGroupRef} position={[0, 0, 0]} scale={reducedMotion ? 1 : 0.84}>
       {/* Internal energy light reacting subtly to pointer and liquid pulse */}
       <pointLight
         ref={coreLightRef}

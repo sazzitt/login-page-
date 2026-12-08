@@ -319,6 +319,7 @@ export function OrbScene({ interaction = DEFAULT_ORB_INTERACTION }: OrbSceneProp
   const isPageHidden = usePageHidden();
   const [webglReady, setWebglReady] = useState<boolean>(() => detectWebGLSupport());
   const [canvasEl, setCanvasEl] = useState<HTMLCanvasElement | null>(null);
+  const [canvasVisible, setCanvasVisible] = useState<boolean>(prefersReducedMotion);
   const pointerRef = useRef<PointerVector>({ x: 0, y: 0 });
   const interactionRef = useRef<OrbInteractionState>(interaction);
 
@@ -393,7 +394,9 @@ export function OrbScene({ interaction = DEFAULT_ORB_INTERACTION }: OrbSceneProp
     <CanvasErrorBoundary fallback={<StaticOrbFallback />}>
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-[1] overflow-hidden"
+        className={`pointer-events-none fixed inset-0 z-[1] overflow-hidden transition-opacity duration-1000 ease-out ${
+          canvasVisible ? 'opacity-100' : 'opacity-0'
+        }`}
       >
         <Canvas
           frameloop={isPageHidden ? 'never' : 'always'}
@@ -408,6 +411,7 @@ export function OrbScene({ interaction = DEFAULT_ORB_INTERACTION }: OrbSceneProp
           }}
           onCreated={({ gl }) => {
             setCanvasEl(gl.domElement);
+            setCanvasVisible(true);
           }}
         >
           <SceneRig
