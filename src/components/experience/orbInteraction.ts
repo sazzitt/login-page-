@@ -9,6 +9,8 @@ export interface OrbInteractionState {
   hasValidationError: boolean;
 }
 
+export type PortalInteractionState = OrbInteractionState;
+
 export const DEFAULT_ORB_INTERACTION: OrbInteractionState = {
   focusTarget: 'idle',
   buttonHovered: false,
@@ -16,3 +18,6 @@ export const DEFAULT_ORB_INTERACTION: OrbInteractionState = {
   authPhase: 'idle',
   hasValidationError: false,
 };
+
+export const DEFAULT_PORTAL_INTERACTION: PortalInteractionState =
+  DEFAULT_ORB_INTERACTION;
