@@ -1,18 +1,21 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import gsap from 'gsap';
-import { CheckCircle2, RotateCcw } from 'lucide-react';
+import { CheckCircle2, RotateCcw, Sparkles } from 'lucide-react';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
+import type { SpaceThemeConfig } from '../../themes/spaceThemes';
 import type {
   OrbFocusTarget,
   OrbInteractionState,
 } from '../experience/orbInteraction';
+import { MagneticButton } from '../ui/MagneticButton';
 import { InputField } from './InputField';
 import { SubmitButton } from './SubmitButton';
 
 export type LoginSubmissionPhase = 'idle' | 'submitting' | 'button-success' | 'success';
 
 export interface LoginFormProps {
+  theme: SpaceThemeConfig;
   onInteractionChange?: (state: OrbInteractionState) => void;
 }
 
@@ -49,7 +52,7 @@ function validatePassword(value: string): string | undefined {
   return undefined;
 }
 
-export function LoginForm({ onInteractionChange }: LoginFormProps) {
+export function LoginForm({ theme, onInteractionChange }: LoginFormProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const timerRef = useRef<number | null>(null);
   const formShakeRef = useRef<HTMLFormElement>(null);
@@ -118,15 +121,24 @@ export function LoginForm({ onInteractionChange }: LoginFormProps) {
     setPhase('submitting');
 
     timerRef.current = window.setTimeout(() => {
-      // Clear password from memory immediately; never persist credentials
       setPassword('');
       setVerifiedDemoEmail(normalizedEmail);
       setPhase('button-success');
 
       timerRef.current = window.setTimeout(() => {
         setPhase('success');
-      }, 520);
-    }, 850);
+      }, 540);
+    }, 950);
+  };
+
+  const handleFillDemo = (): void => {
+    if (phase !== 'idle') {
+      return;
+    }
+    setEmail('pilot@aether.space');
+    setPassword('aether-horizon-01');
+    setTouched({ email: false, password: false });
+    setSubmitAttempted(false);
   };
 
   const handleResetDemo = (): void => {
@@ -152,7 +164,7 @@ export function LoginForm({ onInteractionChange }: LoginFormProps) {
 
     const tween = gsap.fromTo(
       formShakeRef.current,
-      { x: -5 },
+      { x: -6 },
       {
         x: 0,
         duration: 0.36,
@@ -181,44 +193,52 @@ export function LoginForm({ onInteractionChange }: LoginFormProps) {
           key="demo-success"
           role="status"
           aria-live="polite"
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 10, scale: 0.98 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
           transition={{ duration: prefersReducedMotion ? 0 : 0.42, ease: [0.22, 1, 0.36, 1] }}
-          className="space-y-5 rounded-2xl border border-aether-cyan/25 bg-aether-cyan/[0.06] p-5 text-center"
+          className="space-y-5 rounded-2xl border border-white/15 bg-white/[0.04] p-5 text-center backdrop-blur-md"
         >
           <motion.div
             initial={prefersReducedMotion ? false : { scale: 0.72, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ duration: prefersReducedMotion ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-aether-cyan/35 bg-aether-cyan/15 text-aether-cyan shadow-[0_0_28px_-4px_rgba(34,211,238,0.55)]"
+            className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-white/[0.08]"
+            style={{
+              color: theme.accentHex,
+              boxShadow: `0 0 32px -4px ${theme.glowStrong}`,
+            }}
           >
             <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
           </motion.div>
 
           <div className="space-y-1.5">
-            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-aether-cyan">
-              Demo Sequence Complete
+            <p
+              className="font-mono text-[11px] uppercase tracking-[0.22em]"
+              style={{ color: theme.accentHex }}
+            >
+              Horizon Lock Confirmed
             </p>
             <h3 className="font-display text-xl font-semibold text-white">
               Simulated Access Granted
             </h3>
             <p className="text-xs leading-relaxed text-slate-300/85">
               Preview session initialized for{' '}
-              <span className="font-mono text-cyan-200">{verifiedDemoEmail}</span>.
+              <span className="font-mono text-white">{verifiedDemoEmail}</span>.
               No credentials were transmitted or stored.
             </p>
           </div>
 
-          <motion.button
-            type="button"
-            whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+          <MagneticButton
+            strength={0.2}
+            innerStrength={0.14}
+            spotlightColor={theme.glowSoft}
             onClick={handleResetDemo}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-xs font-medium uppercase tracking-[0.18em] text-slate-100 transition-colors hover:border-aether-cyan/40 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-aether-cyan/70"
+            className="min-h-11 w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-xs font-medium uppercase tracking-[0.18em] text-slate-100 transition-colors hover:border-white/30 hover:bg-white/[0.11] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            Return to Portal
-          </motion.button>
+            <span>Return to Portal</span>
+          </MagneticButton>
         </motion.div>
       ) : (
         <motion.form
@@ -237,6 +257,7 @@ export function LoginForm({ onInteractionChange }: LoginFormProps) {
             name="email"
             type="email"
             value={email}
+            theme={theme}
             disabled={phase !== 'idle'}
             onChange={setEmail}
             onFocusField={() => setFocusTarget('email')}
@@ -254,6 +275,7 @@ export function LoginForm({ onInteractionChange }: LoginFormProps) {
             name="password"
             type="password"
             value={password}
+            theme={theme}
             disabled={phase !== 'idle'}
             onChange={setPassword}
             onFocusField={() => setFocusTarget('password')}
@@ -266,8 +288,9 @@ export function LoginForm({ onInteractionChange }: LoginFormProps) {
             error={errors.password}
           />
 
-          <div className="pt-2">
+          <div className="space-y-2.5 pt-2">
             <SubmitButton
+              theme={theme}
               status={
                 phase === 'button-success'
                   ? 'success'
@@ -283,6 +306,24 @@ export function LoginForm({ onInteractionChange }: LoginFormProps) {
                 );
               }}
             />
+
+            <div className="flex items-center justify-center pt-1">
+              <MagneticButton
+                strength={0.22}
+                innerStrength={0.14}
+                disabled={phase !== 'idle'}
+                spotlightColor={theme.glowSoft}
+                onClick={handleFillDemo}
+                className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5 text-[11px] font-medium tracking-wide text-slate-300 transition-colors hover:border-white/25 hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 disabled:opacity-50"
+              >
+                <Sparkles
+                  className="h-3 w-3"
+                  style={{ color: theme.accentHex }}
+                  aria-hidden="true"
+                />
+                <span>Autofill Demo Credentials</span>
+              </MagneticButton>
+            </div>
           </div>
         </motion.form>
       )}
