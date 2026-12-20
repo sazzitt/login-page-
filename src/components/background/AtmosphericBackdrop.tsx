@@ -1,8 +1,22 @@
 import { motion } from 'framer-motion';
 import { backdropRevealVariants } from '../../animations/motion';
+import type { OrbInteractionState } from '../experience/orbInteraction';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
+import type { SpaceThemeConfig } from '../../themes/spaceThemes';
+import { SpaceVideoBackground } from './SpaceVideoBackground';
+import { StarfieldCanvas } from './StarfieldCanvas';
 
-export function AtmosphericBackdrop() {
+export interface AtmosphericBackdropProps {
+  theme: SpaceThemeConfig;
+  interaction: OrbInteractionState;
+  videoPlaying: boolean;
+}
+
+export function AtmosphericBackdrop({
+  theme,
+  interaction,
+  videoPlaying,
+}: AtmosphericBackdropProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
 
   return (
@@ -13,58 +27,77 @@ export function AtmosphericBackdrop() {
       animate="visible"
       variants={backdropRevealVariants}
     >
-      {/* Subtle violet atmospheric bloom */}
+      {/* Deep cosmos starfield with warp-streak transitions */}
+      <StarfieldCanvas
+        tint={theme.starTint}
+        authPhase={interaction.authPhase}
+        paused={!videoPlaying}
+      />
+
+      {/* Ambient theme aura behind the event horizon */}
       <motion.div
-        className="absolute -top-40 left-1/2 h-[34rem] w-[46rem] -translate-x-1/2 rounded-full opacity-25 blur-[130px]"
-        style={{
-          background:
-            'radial-gradient(circle at center, rgba(139, 92, 246, 0.55) 0%, rgba(139, 92, 246, 0.08) 55%, transparent 75%)',
-        }}
+        className="absolute -top-44 left-[26%] h-[42rem] w-[52rem] -translate-x-1/2 rounded-full blur-[150px] transition-all duration-700"
+        style={{ background: theme.auraTop }}
         animate={
-          prefersReducedMotion
+          prefersReducedMotion || !videoPlaying
             ? undefined
             : {
-                scale: [1, 1.06, 1],
-                opacity: [0.22, 0.28, 0.22],
+                scale: [1, 1.08, 1],
+                opacity: [0.55, 0.78, 0.55],
               }
         }
         transition={{
-          duration: 12,
+          duration: 11,
           repeat: Number.POSITIVE_INFINITY,
           ease: 'easeInOut',
         }}
       />
 
-      {/* Subtle cyan counter-glow */}
       <motion.div
-        className="absolute -bottom-44 right-1/2 h-[30rem] w-[42rem] translate-x-1/2 rounded-full opacity-20 blur-[140px]"
-        style={{
-          background:
-            'radial-gradient(circle at center, rgba(34, 211, 238, 0.45) 0%, rgba(34, 211, 238, 0.06) 55%, transparent 75%)',
-        }}
+        className="absolute -bottom-52 left-[42%] h-[36rem] w-[48rem] -translate-x-1/2 rounded-full blur-[160px] transition-all duration-700"
+        style={{ background: theme.auraBottom }}
         animate={
-          prefersReducedMotion
+          prefersReducedMotion || !videoPlaying
             ? undefined
             : {
-                scale: [1.04, 0.98, 1.04],
-                opacity: [0.16, 0.23, 0.16],
+                scale: [1.05, 0.96, 1.05],
+                opacity: [0.42, 0.62, 0.42],
               }
         }
         transition={{
-          duration: 14,
+          duration: 13,
           repeat: Number.POSITIVE_INFINITY,
           ease: 'easeInOut',
         }}
       />
 
-      {/* Deep horizon vignette */}
+      {/* Real NASA Black Hole Accretion Disk video with reactive parallax & speed */}
+      <SpaceVideoBackground
+        theme={theme}
+        interaction={interaction}
+        playing={videoPlaying}
+      />
+
+      {/* Subtle right-side readability scrim so smoked glass form stays razor-sharp */}
+      <div
+        className="absolute inset-0 hidden lg:block"
+        style={{
+          background:
+            'linear-gradient(90deg, rgba(2, 3, 8, 0.25) 0%, rgba(2, 3, 8, 0.08) 42%, rgba(2, 3, 8, 0.72) 78%, rgba(2, 3, 8, 0.9) 100%)',
+        }}
+      />
+
+      {/* Deep cinematic edge vignette */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            'radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(3, 5, 10, 0.85) 100%)',
+            'radial-gradient(ellipse 85% 80% at 40% 50%, transparent 42%, rgba(2, 3, 8, 0.88) 100%)',
         }}
       />
+
+      {/* Ultra-fine film grain texture */}
+      <div className="aether-grain absolute inset-0 opacity-[0.14]" />
     </motion.div>
   );
 }
