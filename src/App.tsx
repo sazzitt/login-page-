@@ -96,10 +96,10 @@ export function App() {
     portalInteraction.authPhase === 'submitting'
       ? 'Engaging Warp Drive'
       : portalInteraction.authPhase === 'success'
-        ? 'Event Horizon Synced'
+        ? 'Galactic Core Synced'
         : portalInteraction.hasValidationError
           ? 'Signal Check Required'
-          : 'Deep Space Telemetry Online';
+          : 'Milky Way Telemetry Online';
 
   return (
     <main className="relative flex min-h-dvh w-full flex-col justify-between overflow-x-hidden bg-midnight-950 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-aether-ice sm:px-8 sm:py-7 lg:px-14 lg:py-8">
@@ -132,7 +132,7 @@ export function App() {
         </div>
       </header>
 
-      {/* Main Spatial Composition: Clear Black Hole Window on Left, Smoked Glass Portal on Right */}
+      {/* Main Spatial Composition: Milky Way Galaxy on Left, Smoked Glass Portal on Right */}
       <div className="relative z-10 mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 items-center gap-6 py-6 sm:gap-8 lg:grid-cols-12 lg:gap-12 lg:py-4">
         <section
           ref={brandStageRef}
@@ -167,12 +167,12 @@ export function App() {
             className="hidden max-w-md space-y-3 rounded-2xl border border-white/[0.08] bg-black/35 p-4 backdrop-blur-md lg:block"
           >
             <p className="text-sm leading-relaxed tracking-wide text-slate-200/85">
-              Cross the event horizon. Real-time reactive deep-space motion paired with precision magnetic controls.
+              Drift through the Milky Way core. Fiery meteorite entry paired with precision magnetic controls.
             </p>
             <div className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
-              <span>NASA SVS 13326</span>
+              <span>Milky Way Core</span>
               <span className="h-1 w-1 rounded-full bg-white/30" aria-hidden="true" />
-              <span>Accretion Loop</span>
+              <span>Spiral Arm</span>
             </div>
           </div>
         </section>
@@ -194,7 +194,7 @@ export function App() {
         </div>
       </div>
 
-      {/* Cinematic black hole singularity orb -> curved flight -> login card morph */}
+      {/* Cinematic Milky Way meteorite -> curved fiery flight -> login card morph */}
       {!introComplete && (
         <BlackHoleMorphIntro
           theme={activeTheme}
