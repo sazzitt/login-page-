@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import gsap from 'gsap';
-import { CheckCircle2, RotateCcw, Sparkles } from 'lucide-react';
+import { Check, CheckCircle2, RotateCcw, Sparkles } from 'lucide-react';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import type { SpaceThemeConfig } from '../../themes/spaceThemes';
 import type {
@@ -55,6 +55,7 @@ function validatePassword(value: string): string | undefined {
 export function LoginForm({ theme, onInteractionChange }: LoginFormProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const timerRef = useRef<number | null>(null);
+  const autofillTimerRef = useRef<number | null>(null);
   const formShakeRef = useRef<HTMLFormElement>(null);
 
   const [email, setEmail] = useState('');
@@ -70,6 +71,7 @@ export function LoginForm({ theme, onInteractionChange }: LoginFormProps) {
   const [buttonHovered, setButtonHovered] = useState(false);
   const [buttonPressed, setButtonPressed] = useState(false);
   const [invalidPulseCount, setInvalidPulseCount] = useState(0);
+  const [autofillConfirmed, setAutofillConfirmed] = useState(false);
 
   const errors: FormErrors = {
     email:
@@ -139,12 +141,25 @@ export function LoginForm({ theme, onInteractionChange }: LoginFormProps) {
     setPassword('aether-horizon-01');
     setTouched({ email: false, password: false });
     setSubmitAttempted(false);
+    setAutofillConfirmed(true);
+
+    if (autofillTimerRef.current !== null) {
+      window.clearTimeout(autofillTimerRef.current);
+    }
+    autofillTimerRef.current = window.setTimeout(() => {
+      setAutofillConfirmed(false);
+      autofillTimerRef.current = null;
+    }, 1500);
   };
 
   const handleResetDemo = (): void => {
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
       timerRef.current = null;
+    }
+    if (autofillTimerRef.current !== null) {
+      window.clearTimeout(autofillTimerRef.current);
+      autofillTimerRef.current = null;
     }
     setPassword('');
     setTouched({ email: false, password: false });
@@ -154,6 +169,7 @@ export function LoginForm({ theme, onInteractionChange }: LoginFormProps) {
     setButtonHovered(false);
     setButtonPressed(false);
     setInvalidPulseCount(0);
+    setAutofillConfirmed(false);
     setPhase('idle');
   };
 
@@ -164,11 +180,11 @@ export function LoginForm({ theme, onInteractionChange }: LoginFormProps) {
 
     const tween = gsap.fromTo(
       formShakeRef.current,
-      { x: -6 },
+      { x: -7 },
       {
         x: 0,
-        duration: 0.36,
-        ease: 'elastic.out(1.2, 0.4)',
+        duration: 0.42,
+        ease: 'elastic.out(1.25, 0.36)',
         clearProps: 'transform',
       }
     );
@@ -183,6 +199,9 @@ export function LoginForm({ theme, onInteractionChange }: LoginFormProps) {
       if (timerRef.current !== null) {
         window.clearTimeout(timerRef.current);
       }
+      if (autofillTimerRef.current !== null) {
+        window.clearTimeout(autofillTimerRef.current);
+      }
     };
   }, []);
 
@@ -193,24 +212,33 @@ export function LoginForm({ theme, onInteractionChange }: LoginFormProps) {
           key="demo-success"
           role="status"
           aria-live="polite"
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 14, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
-          transition={{ duration: prefersReducedMotion ? 0 : 0.42, ease: [0.22, 1, 0.36, 1] }}
-          className="space-y-5 rounded-2xl border border-white/15 bg-white/[0.04] p-5 text-center backdrop-blur-md"
+          exit={prefersReducedMotion ? undefined : { opacity: 0, y: -10, scale: 0.98 }}
+          transition={{ duration: prefersReducedMotion ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="group/success space-y-5 rounded-2xl border border-white/15 bg-white/[0.045] p-5 text-center backdrop-blur-md transition-all duration-500 hover:border-white/30 hover:bg-white/[0.065]"
         >
-          <motion.div
-            initial={prefersReducedMotion ? false : { scale: 0.72, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: prefersReducedMotion ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-white/[0.08]"
-            style={{
-              color: theme.accentHex,
-              boxShadow: `0 0 32px -4px ${theme.glowStrong}`,
-            }}
-          >
-            <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
-          </motion.div>
+          <div className="relative mx-auto flex h-14 w-14 items-center justify-center">
+            {!prefersReducedMotion && (
+              <span
+                aria-hidden="true"
+                className="aether-ping-ring absolute inset-0 rounded-full border"
+                style={{ borderColor: theme.accentHex }}
+              />
+            )}
+            <motion.div
+              initial={prefersReducedMotion ? false : { scale: 0.65, opacity: 0, rotate: -18 }}
+              animate={{ scale: 1, opacity: 1, rotate: 0 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 18 }}
+              className="relative flex h-12 w-12 items-center justify-center rounded-full border border-white/25 bg-white/[0.09] transition-transform duration-500 group-hover/success:scale-110"
+              style={{
+                color: theme.accentHex,
+                boxShadow: `0 0 36px -4px ${theme.glowStrong}`,
+              }}
+            >
+              <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+            </motion.div>
+          </div>
 
           <div className="space-y-1.5">
             <p
@@ -232,11 +260,17 @@ export function LoginForm({ theme, onInteractionChange }: LoginFormProps) {
           <MagneticButton
             strength={0.2}
             innerStrength={0.14}
+            hoverScale={1.022}
             spotlightColor={theme.glowSoft}
+            rippleColor={theme.glowStrong}
+            borderGlowColor={theme.accentHex}
             onClick={handleResetDemo}
-            className="min-h-11 w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-xs font-medium uppercase tracking-[0.18em] text-slate-100 transition-colors hover:border-white/30 hover:bg-white/[0.11] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            className="min-h-11 w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-xs font-medium uppercase tracking-[0.18em] text-slate-100 transition-all duration-300 hover:border-white/35 hover:bg-white/[0.12] hover:shadow-[0_12px_28px_-12px_var(--aether-glow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            <RotateCcw
+              className="h-3.5 w-3.5 transition-transform duration-500 ease-out group-hover/mag:-rotate-180"
+              aria-hidden="true"
+            />
             <span>Return to Portal</span>
           </MagneticButton>
         </motion.div>
@@ -259,7 +293,12 @@ export function LoginForm({ theme, onInteractionChange }: LoginFormProps) {
             value={email}
             theme={theme}
             disabled={phase !== 'idle'}
-            onChange={setEmail}
+            onChange={(value) => {
+              setEmail(value);
+              if (autofillConfirmed) {
+                setAutofillConfirmed(false);
+              }
+            }}
             onFocusField={() => setFocusTarget('email')}
             onBlurField={() => {
               setTouched((prev) => ({ ...prev, email: true }));
@@ -277,7 +316,12 @@ export function LoginForm({ theme, onInteractionChange }: LoginFormProps) {
             value={password}
             theme={theme}
             disabled={phase !== 'idle'}
-            onChange={setPassword}
+            onChange={(value) => {
+              setPassword(value);
+              if (autofillConfirmed) {
+                setAutofillConfirmed(false);
+              }
+            }}
             onFocusField={() => setFocusTarget('password')}
             onBlurField={() => {
               setTouched((prev) => ({ ...prev, password: true }));
@@ -311,17 +355,58 @@ export function LoginForm({ theme, onInteractionChange }: LoginFormProps) {
               <MagneticButton
                 strength={0.22}
                 innerStrength={0.14}
+                hoverScale={1.04}
                 disabled={phase !== 'idle'}
                 spotlightColor={theme.glowSoft}
+                rippleColor={theme.glowStrong}
+                borderGlowColor={theme.accentHex}
                 onClick={handleFillDemo}
-                className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5 text-[11px] font-medium tracking-wide text-slate-300 transition-colors hover:border-white/25 hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 disabled:opacity-50"
+                className="rounded-full border border-white/12 bg-white/[0.035] px-4 py-1.5 text-[11px] font-medium tracking-wide text-slate-300 transition-all duration-300 hover:border-white/30 hover:bg-white/[0.09] hover:text-white hover:shadow-[0_0_24px_-8px_var(--aether-glow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 disabled:opacity-50"
+                style={
+                  autofillConfirmed
+                    ? {
+                        borderColor: `${theme.accentHex}aa`,
+                        boxShadow: `0 0 24px -6px ${theme.glowStrong}`,
+                        color: '#ffffff',
+                      }
+                    : undefined
+                }
               >
-                <Sparkles
-                  className="h-3 w-3"
-                  style={{ color: theme.accentHex }}
-                  aria-hidden="true"
-                />
-                <span>Autofill Demo Credentials</span>
+                <AnimatePresence mode="wait" initial={false}>
+                  {autofillConfirmed ? (
+                    <motion.span
+                      key="filled"
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 5, scale: 0.92 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={prefersReducedMotion ? undefined : { opacity: 0, y: -5, scale: 0.92 }}
+                      transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
+                      className="flex items-center gap-1.5"
+                    >
+                      <Check
+                        className="h-3 w-3"
+                        style={{ color: theme.accentHex }}
+                        aria-hidden="true"
+                      />
+                      <span>Demo Credentials Ready</span>
+                    </motion.span>
+                  ) : (
+                    <motion.span
+                      key="fill"
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 5 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={prefersReducedMotion ? undefined : { opacity: 0, y: -5 }}
+                      transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
+                      className="flex items-center gap-1.5"
+                    >
+                      <Sparkles
+                        className="h-3 w-3 transition-transform duration-500 ease-out group-hover/mag:rotate-12 group-hover/mag:scale-125"
+                        style={{ color: theme.accentHex }}
+                        aria-hidden="true"
+                      />
+                      <span>Autofill Demo Credentials</span>
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </MagneticButton>
             </div>
           </div>
