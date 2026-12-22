@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import type { SpaceThemeConfig } from '../../themes/spaceThemes';
+import { renderProceduralAsteroidCanvas } from './proceduralAsteroid';
 
 export interface BlackHoleMorphIntroProps {
   theme: SpaceThemeConfig;
@@ -58,6 +59,7 @@ export function BlackHoleMorphIntro({
   const originRingInnerRef = useRef<HTMLDivElement>(null);
   const meteorRef = useRef<HTMLDivElement>(null);
   const rockRef = useRef<HTMLDivElement>(null);
+  const asteroidCanvasRef = useRef<HTMLCanvasElement>(null);
   const bowShockRef = useRef<HTMLDivElement>(null);
   const morphShellRef = useRef<HTMLDivElement>(null);
   const morphSeamRef = useRef<HTMLDivElement>(null);
@@ -74,6 +76,23 @@ export function BlackHoleMorphIntro({
   const onCompleteRef = useRef(onComplete);
   onRevealCardRef.current = onRevealCard;
   onCompleteRef.current = onComplete;
+
+  // Render a unique mathematically-generated asteroid texture on mount
+  useEffect(() => {
+    if (prefersReducedMotion || !asteroidCanvasRef.current) {
+      return;
+    }
+    const target = asteroidCanvasRef.current;
+    const seed = Math.floor(Math.random() * 1_000_000_000) ^ Date.now();
+    const generated = renderProceduralAsteroidCanvas(256, seed);
+    target.width = generated.width;
+    target.height = generated.height;
+    const ctx = target.getContext('2d');
+    if (ctx) {
+      ctx.clearRect(0, 0, target.width, target.height);
+      ctx.drawImage(generated, 0, 0);
+    }
+  }, [prefersReducedMotion]);
 
   useEffect(() => {
     if (prefersReducedMotion) {
@@ -841,138 +860,51 @@ export function BlackHoleMorphIntro({
         );
       })}
 
-      {/* Tumbling Rocky Molten Meteorite with Superheated Bow-Shock */}
+      {/* Tumbling Procedural Mathematical Asteroid with Superheated Bow-Shock */}
       <div
         ref={meteorRef}
-        className="absolute left-0 top-0 h-20 w-20"
+        className="absolute left-0 top-0 h-24 w-24"
         style={{ willChange: 'transform, opacity' }}
       >
-        {/* Outer blazing fire aura */}
+        {/* Soft blazing atmospheric plasma aura */}
         <div
-          className="absolute -inset-6 rounded-full blur-xl"
+          className="absolute -inset-5 rounded-full blur-xl"
           style={{
             background:
-              'radial-gradient(circle, rgba(253, 186, 116, 0.72) 0%, rgba(234, 88, 12, 0.36) 48%, transparent 76%)',
+              'radial-gradient(circle, rgba(253, 186, 116, 0.56) 0%, rgba(234, 88, 12, 0.28) 48%, transparent 76%)',
           }}
         />
 
         {/* Trailing jet flame wedge locked behind the rock along travel axis */}
         <div
-          className="absolute top-1/2 -left-16 h-12 w-24 -translate-y-1/2 rounded-full blur-[3px]"
+          className="absolute top-1/2 -left-16 h-11 w-24 -translate-y-1/2 rounded-full blur-[3px]"
           style={{
             background:
-              'linear-gradient(90deg, transparent 0%, rgba(220, 38, 38, 0.55) 35%, rgba(251, 146, 60, 0.92) 72%, rgba(254, 249, 195, 0.96) 100%)',
+              'linear-gradient(90deg, transparent 0%, rgba(220, 38, 38, 0.45) 35%, rgba(251, 146, 60, 0.85) 72%, rgba(254, 249, 195, 0.92) 100%)',
           }}
         />
 
         {/* Forward white-hot atmospheric plasma bow-shock cone */}
         <div
           ref={bowShockRef}
-          className="absolute top-1/2 -right-3 h-20 w-10 -translate-y-1/2 rounded-r-full"
+          className="absolute top-1/2 -right-2.5 h-20 w-10 -translate-y-1/2 rounded-r-full"
           style={{
             background:
-              'radial-gradient(ellipse at 25% 50%, rgba(255,255,255,0.95) 0%, rgba(254, 240, 138, 0.85) 32%, rgba(249, 115, 22, 0.55) 60%, transparent 82%)',
+              'radial-gradient(ellipse at 25% 50%, rgba(255,255,255,0.92) 0%, rgba(254, 240, 138, 0.78) 32%, rgba(249, 115, 22, 0.48) 60%, transparent 82%)',
             filter: 'blur(2.5px)',
           }}
         />
 
-        {/* Rotating jagged rocky asteroid body with craters and glowing magma fissures */}
-        <div ref={rockRef} className="relative h-full w-full drop-shadow-[0_0_20px_rgba(249,115,22,0.85)]">
-          <svg viewBox="0 0 100 100" className="h-full w-full overflow-visible">
-            <defs>
-              <radialGradient id="aether-rock-body" cx="38%" cy="34%" r="68%">
-                <stop offset="0%" stopColor="#a8a29e" />
-                <stop offset="32%" stopColor="#57534e" />
-                <stop offset="68%" stopColor="#292524" />
-                <stop offset="100%" stopColor="#0c0a09" />
-              </radialGradient>
-              <filter id="aether-magma-glow" x="-40%" y="-40%" width="180%" height="180%">
-                <feGaussianBlur stdDeviation="2.2" result="mblur" />
-                <feMerge>
-                  <feMergeNode in="mblur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-            </defs>
-
-            {/* Jagged rocky silhouette */}
-            <polygon
-              points="52,8 73,13 88,28 92,48 86,69 70,84 48,91 26,84 12,68 9,45 19,24 34,13"
-              fill="url(#aether-rock-body)"
-              stroke="#fb923c"
-              strokeWidth="1.6"
-              strokeLinejoin="round"
-            />
-
-            {/* Rocky shadow facets */}
-            <polygon points="52,8 73,13 62,36 42,30" fill="rgba(255,255,255,0.14)" />
-            <polygon points="88,28 92,48 72,56 62,36" fill="rgba(0,0,0,0.28)" />
-            <polygon points="48,91 26,84 36,64 60,68" fill="rgba(0,0,0,0.36)" />
-
-            {/* Realistic impact craters */}
-            <ellipse
-              cx="36"
-              cy="34"
-              rx="10"
-              ry="8"
-              transform="rotate(-18 36 34)"
-              fill="rgba(12,10,9,0.58)"
-              stroke="rgba(214,211,209,0.24)"
-              strokeWidth="1.2"
-            />
-            <ellipse
-              cx="67"
-              cy="60"
-              rx="9"
-              ry="7"
-              transform="rotate(22 67 60)"
-              fill="rgba(12,10,9,0.62)"
-              stroke="rgba(249,115,22,0.26)"
-              strokeWidth="1.1"
-            />
-            <circle
-              cx="46"
-              cy="70"
-              r="5.5"
-              fill="rgba(12,10,9,0.55)"
-              stroke="rgba(251,146,60,0.22)"
-              strokeWidth="1"
-            />
-
-            {/* Glowing molten magma cracks cutting across the asteroid */}
-            <g filter="url(#aether-magma-glow)" fill="none" strokeLinecap="round" strokeLinejoin="round">
-              <path
-                d="M24,28 L42,40 L58,36 L77,46"
-                stroke="#f97316"
-                strokeWidth="3.2"
-              />
-              <path
-                d="M24,28 L42,40 L58,36 L77,46"
-                stroke="#fef08a"
-                strokeWidth="1.4"
-              />
-              <path
-                d="M42,40 L48,58 L35,76"
-                stroke="#ea580c"
-                strokeWidth="2.6"
-              />
-              <path
-                d="M42,40 L48,58 L35,76"
-                stroke="#fef9c3"
-                strokeWidth="1.1"
-              />
-              <path
-                d="M58,36 L66,22"
-                stroke="#fb923c"
-                strokeWidth="2"
-              />
-              <path
-                d="M48,58 L66,68"
-                stroke="#fb923c"
-                strokeWidth="1.8"
-              />
-            </g>
-          </svg>
+        {/* Rotating high-DPI canvas asteroid generated via harmonics, fBm, craters & finite-difference normals */}
+        <div
+          ref={rockRef}
+          className="relative h-full w-full drop-shadow-[0_0_16px_rgba(249,115,22,0.6)]"
+        >
+          <canvas
+            ref={asteroidCanvasRef}
+            className="h-full w-full select-none"
+            style={{ imageRendering: 'auto' }}
+          />
         </div>
       </div>
 
