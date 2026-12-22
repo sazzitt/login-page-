@@ -68,3 +68,150 @@
   mask-image: radial-gradient(ellipse 78% 76% at 50% 50%, #000 58%, transparent 100%);
   -webkit-mask-image: radial-gradient(ellipse 78% 76% at 50% 50%, #000 58%, transparent 100%);
 }
+
+@property --aether-border-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 135deg;
+}
+
+@keyframes aether-orbit-spin {
+  from {
+    --aether-border-angle: 0deg;
+  }
+  to {
+    --aether-border-angle: 360deg;
+  }
+}
+
+@keyframes aether-gradient-drift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes aether-ripple-burst {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0.7;
+  }
+  65% {
+    opacity: 0.28;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes aether-aura-pulse {
+  0%,
+  100% {
+    opacity: 0.52;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes aether-ping-ring {
+  0% {
+    transform: scale(0.82);
+    opacity: 0.78;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+@keyframes aether-scan-beam {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.85;
+  }
+  82% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+.aether-orbit-border {
+  animation: aether-orbit-spin 6s linear infinite;
+}
+
+.aether-orbit-border-fast {
+  animation: aether-orbit-spin 2.4s linear infinite;
+}
+
+.aether-gradient-animate {
+  background-size: 210% 210%;
+  animation: aether-gradient-drift 6s ease infinite;
+}
+
+.aether-aura-breathe {
+  animation: aether-aura-pulse 4.8s ease-in-out infinite;
+}
+
+.aether-ripple {
+  animation: aether-ripple-burst 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.aether-ping-ring {
+  animation: aether-ping-ring 1.35s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.aether-button-sheen {
+  transform: translateX(-145%) skewX(-18deg);
+  opacity: 0;
+  transition: transform 0ms linear, opacity 180ms ease;
+}
+
+.group\/mag:hover .aether-button-sheen,
+.group\/mag:focus-visible .aether-button-sheen {
+  transform: translateX(265%) skewX(-18deg);
+  opacity: 1;
+  transition:
+    transform 760ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease;
+}
+
+.aether-edge-mask {
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aether-orbit-border,
+  .aether-orbit-border-fast,
+  .aether-gradient-animate,
+  .aether-aura-breathe,
+  .aether-ripple,
+  .aether-ping-ring {
+    animation: none !important;
+  }
+
+  .aether-button-sheen {
+    display: none;
+  }
+}
