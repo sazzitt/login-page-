@@ -34,7 +34,7 @@ export function AtmosphericBackdrop({
         paused={!videoPlaying}
       />
 
-      {/* Ambient theme aura behind the event horizon */}
+      {/* Ambient theme aura behind the galactic core */}
       <motion.div
         className="absolute -top-44 left-[26%] h-[42rem] w-[52rem] -translate-x-1/2 rounded-full blur-[150px] transition-all duration-700"
         style={{ background: theme.auraTop }}
@@ -71,7 +71,7 @@ export function AtmosphericBackdrop({
         }}
       />
 
-      {/* Real NASA Black Hole Accretion Disk video with reactive parallax & speed */}
+      {/* Milky Way spiral galaxy backdrop with reactive parallax & drift */}
       <SpaceVideoBackground
         theme={theme}
         interaction={interaction}
