@@ -10,6 +10,7 @@ import {
   type PortalInteractionState,
 } from './components/experience/orbInteraction';
 import { LoginForm } from './components/login/LoginForm';
+import { BlackHoleMorphIntro } from './components/login/BlackHoleMorphIntro';
 import { LoginPanel } from './components/login/LoginPanel';
 import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion';
 import { SPACE_THEMES, type SpaceThemeId } from './themes/spaceThemes';
@@ -17,12 +18,22 @@ import { SPACE_THEMES, type SpaceThemeId } from './themes/spaceThemes';
 export function App() {
   const prefersReducedMotion = usePrefersReducedMotion();
   const brandStageRef = useRef<HTMLElement>(null);
+  const portalSlotRef = useRef<HTMLDivElement>(null);
   const [themeId, setThemeId] = useState<SpaceThemeId>('solar');
   const [videoPlaying, setVideoPlaying] = useState(true);
   const [portalInteraction, setPortalInteraction] =
     useState<PortalInteractionState>(DEFAULT_PORTAL_INTERACTION);
+  const [introCardReady, setIntroCardReady] = useState(prefersReducedMotion);
+  const [introComplete, setIntroComplete] = useState(prefersReducedMotion);
 
   const activeTheme = SPACE_THEMES[themeId];
+
+  useEffect(() => {
+    if (prefersReducedMotion) {
+      setIntroCardReady(true);
+      setIntroComplete(true);
+    }
+  }, [prefersReducedMotion]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -167,18 +178,31 @@ export function App() {
         </section>
 
         <div className="flex w-full justify-center lg:col-span-5 lg:justify-end">
-          <LoginPanel
-            theme={activeTheme}
-            accentActive={panelAccentActive}
-            interaction={portalInteraction}
-          >
-            <LoginForm
+          <div ref={portalSlotRef} className="w-full max-w-[432px]">
+            <LoginPanel
               theme={activeTheme}
-              onInteractionChange={setPortalInteraction}
-            />
-          </LoginPanel>
+              accentActive={panelAccentActive}
+              interaction={portalInteraction}
+              introReady={introCardReady}
+            >
+              <LoginForm
+                theme={activeTheme}
+                onInteractionChange={setPortalInteraction}
+              />
+            </LoginPanel>
+          </div>
         </div>
       </div>
+
+      {/* Cinematic black hole singularity orb -> curved flight -> login card morph */}
+      {!introComplete && (
+        <BlackHoleMorphIntro
+          theme={activeTheme}
+          targetRef={portalSlotRef}
+          onRevealCard={() => setIntroCardReady(true)}
+          onComplete={() => setIntroComplete(true)}
+        />
+      )}
 
       {/* Minimal Bottom Telemetry Line */}
       <footer className="relative z-10 mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-[0.2em] text-slate-500">
