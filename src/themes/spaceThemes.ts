@@ -33,7 +33,7 @@ export const SPACE_THEMES: Record<SpaceThemeId, SpaceThemeConfig> = {
     accentRgb: '251 146 60',
     glowSoft: 'rgba(251, 146, 60, 0.24)',
     glowStrong: 'rgba(249, 115, 22, 0.5)',
-    videoFilter: 'contrast(1.12) saturate(1.18) brightness(0.95)',
+    videoFilter: 'contrast(1.1) saturate(1.18) brightness(0.96)',
     auraTop:
       'radial-gradient(circle at center, rgba(251, 146, 60, 0.28) 0%, rgba(234, 88, 12, 0.08) 50%, transparent 74%)',
     auraBottom:
@@ -63,7 +63,7 @@ export const SPACE_THEMES: Record<SpaceThemeId, SpaceThemeConfig> = {
     accentRgb: '192 132 252',
     glowSoft: 'rgba(168, 85, 247, 0.28)',
     glowStrong: 'rgba(192, 132, 252, 0.52)',
-    videoFilter: 'hue-rotate(255deg) contrast(1.16) saturate(1.35) brightness(0.95)',
+    videoFilter: 'hue-rotate(-28deg) contrast(1.14) saturate(1.4) brightness(0.95)',
     auraTop:
       'radial-gradient(circle at center, rgba(168, 85, 247, 0.3) 0%, rgba(126, 34, 206, 0.08) 50%, transparent 74%)',
     auraBottom:
@@ -93,7 +93,7 @@ export const SPACE_THEMES: Record<SpaceThemeId, SpaceThemeConfig> = {
     accentRgb: '34 211 238',
     glowSoft: 'rgba(34, 211, 238, 0.24)',
     glowStrong: 'rgba(56, 189, 248, 0.52)',
-    videoFilter: 'hue-rotate(175deg) contrast(1.18) saturate(1.28) brightness(0.96)',
+    videoFilter: 'hue-rotate(185deg) contrast(1.14) saturate(1.28) brightness(0.96)',
     auraTop:
       'radial-gradient(circle at center, rgba(34, 211, 238, 0.26) 0%, rgba(14, 165, 233, 0.08) 50%, transparent 74%)',
     auraBottom:
