@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import gsap from 'gsap';
 import { ShieldCheck } from 'lucide-react';
-import { panelItemVariants, panelStaggerVariants } from '../../animations/motion';
+import { panelItemVariants } from '../../animations/motion';
 import type { OrbInteractionState } from '../experience/orbInteraction';
 import { useFinePointer } from '../../hooks/useFinePointer';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
@@ -13,6 +13,7 @@ export interface LoginPanelProps {
   theme: SpaceThemeConfig;
   accentActive?: boolean;
   interaction?: OrbInteractionState;
+  introReady?: boolean;
 }
 
 const CORNER_POSITIONS = [
@@ -27,6 +28,7 @@ export function LoginPanel({
   theme,
   accentActive = false,
   interaction,
+  introReady = true,
 }: LoginPanelProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const isFinePointer = useFinePointer();
@@ -143,7 +145,7 @@ export function LoginPanel({
   };
 
   useEffect(() => {
-    if (prefersReducedMotion || !sheenRef.current) {
+    if (prefersReducedMotion || !introReady || !sheenRef.current) {
       return undefined;
     }
 
@@ -154,8 +156,8 @@ export function LoginPanel({
         {
           xPercent: 255,
           opacity: 0.78,
-          duration: 1.75,
-          delay: 0.35,
+          duration: 1.45,
+          delay: 0.14,
           ease: 'power2.inOut',
         }
       );
@@ -164,7 +166,7 @@ export function LoginPanel({
     return () => {
       ctx.revert();
     };
-  }, [prefersReducedMotion]);
+  }, [introReady, prefersReducedMotion]);
 
   const borderGradient = hasError
     ? 'linear-gradient(135deg, rgba(251, 113, 133, 0.65) 0%, rgba(255, 255, 255, 0.16) 45%, rgba(244, 63, 94, 0.45) 100%)'
@@ -182,10 +184,25 @@ export function LoginPanel({
   return (
     <motion.section
       aria-label="AETHER authentication portal"
-      className="relative w-full max-w-[432px]"
+      className={`relative w-full max-w-[432px] ${introReady ? '' : 'pointer-events-none select-none'}`}
       initial={prefersReducedMotion ? false : 'hidden'}
-      animate="visible"
-      variants={panelStaggerVariants}
+      animate={introReady || prefersReducedMotion ? 'visible' : 'hidden'}
+      variants={{
+        hidden: {
+          opacity: 0,
+          scale: 0.96,
+        },
+        visible: {
+          opacity: 1,
+          scale: 1,
+          transition: {
+            duration: 0.5,
+            ease: [0.22, 1, 0.36, 1],
+            staggerChildren: 0.06,
+            delayChildren: 0.04,
+          },
+        },
+      }}
     >
       <motion.div
         ref={cardRef}
